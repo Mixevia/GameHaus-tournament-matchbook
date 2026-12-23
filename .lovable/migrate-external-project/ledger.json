@@ -47,8 +47,8 @@
       "capability": "external providers",
       "source": "WhatsApp and Google Fonts used on page",
       "outcome": "Preserve external links and fonts",
-      "status": "pending",
-      "next_action": "Supply FEAR desk WhatsApp number; source generic sharing URL preserved and verified. No booking message sent."
+      "status": "verified",
+      "next_action": "All three booking links verified in Chromium to target +256789671833 with the prefilled message. No booking message sent."
     },
     {
       "capability": "public endpoints",

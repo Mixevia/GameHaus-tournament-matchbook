@@ -1,5 +1,5 @@
-/** E.164 digits only, no plus. Empty until the desk number is set. */
-export const whatsappE164 = "";
+/** E.164 digits only, no plus. */
+export const whatsappE164 = "256789671833";
 
 export const slot = {
   when: "Next weekend",
