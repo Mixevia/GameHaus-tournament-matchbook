@@ -8,7 +8,7 @@ describe("Paer Haus Hub prices in UGX", () => {
   it("charges 10,000 for a full hour", () => {
     expect(rates.find((rate) => rate.id === "hour")?.price).toBe(10000);
   });
-  it("charges 50,000 for sprint entry", () => {
-    expect(rates.find((rate) => rate.id === "sprint")?.price).toBe(50000);
+  it("charges 10,000 for sprint entry", () => {
+    expect(rates.find((rate) => rate.id === "sprint")?.price).toBe(10000);
   });
 });

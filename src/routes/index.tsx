@@ -1,196 +1,99 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useState } from "react";
-import { MapPin, Calendar, MessageCircle } from "lucide-react";
-import { formats, games, rates, slot, whatsappHref } from "@/data/hub";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, MessageCircle, CalendarDays, MapPin, Gamepad2, ArrowRight, Trophy, Check } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { businessName, bookingHref, faqs, formats, games, houseCutRule, money, rates, slot, sprintRate } from "@/data/hub";
+import share from "@/assets/paer-share.webp.asset.json";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { install?: string; platform?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { install?: string; platform?: string; format?: string } => ({
     ...(["string", "number", "boolean"].includes(typeof search["install"]) ? { install: String(search["install"]) } : {}),
     ...(typeof search["platform"] === "string" ? { platform: search["platform"] } : {}),
+    ...(typeof search["format"] === "string" ? { format: search["format"] } : {}),
   }),
   beforeLoad: ({ search }) => {
-    if ((search.install === "1" || search.install === "true") && search.platform === "ios") {
-      throw redirect({ href: "/__grok/install/index.html" });
-    }
+    if ((search.install === "1" || search.install === "true") && search.platform === "ios") throw redirect({ href: "/__grok/install/index.html" });
   },
   head: () => ({ meta: [
     { title: "Paer Haus Hub — console sessions & sprint tournaments" },
-    { name: "description", content: "Book a PS4 session or a weekend sprint. Next pop-up, prices in UGX, pin sent on WhatsApp." },
-    { property: "og:title", content: "Paer Haus Hub — console sessions & sprint tournaments" },
-    { property: "og:description", content: "Book a PS4 session or a weekend sprint. Next pop-up, prices in UGX, pin sent on WhatsApp." },
+    { name: "description", content: "Your screen. Your game. Book a PS4 session or enter the weekend sprint at Paer Haus Hub. Prices in UGX. Book on WhatsApp." },
+    { property: "og:title", content: businessName },
+    { property: "og:description", content: "Book the screen. Or enter the sprint. PS4 sessions and weekend tournaments in Uganda." },
     { property: "og:type", content: "website" },
+    { property: "og:image", content: share.url },
+    { name: "twitter:image", content: share.url },
+    { name: "twitter:title", content: businessName },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
   component: Home,
 });
 
-const message =
-  "I want a Paer Haus Hub slot next weekend. Tell me the day, the pin, and whether it is a session or a sprint.";
+function BookingLink({ children, sprint = false, rateId, className = "" }: { children: React.ReactNode; sprint?: boolean; rateId?: string; className?: string }) {
+  return <a href={bookingHref(sprint ? "sprint" : "session", rateId)} target="_blank" rel="noreferrer" className={`action ${sprint ? "action-orange" : "action-lime"} ${className}`}>{children}<ArrowUpRight size={18} aria-hidden="true" /></a>;
+}
 
 function Home() {
-  const [format, setFormat] = useState<(typeof formats)[number]["id"]>("elim");
-  const active = formats.find((item) => item.id === format) ?? formats[0];
-  const chat = whatsappHref(message);
+  const hero = useRef<HTMLElement>(null);
+  const [pastHero, setPastHero] = useState(false);
+  const { format: selected } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const format = selected === "swiss" ? "swiss" : "elim";
+  const active = formats.find((item) => item.id === format);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setPastHero(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.bottom < 0)), { threshold: 0 });
+    if (hero.current) observer.observe(hero.current);
+    return () => observer.disconnect();
+  }, []);
 
-  return (
-    <div className="min-h-screen bg-bg text-fg">
-      <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
-          <a href="#top" className="font-display text-2xl tracking-wide">
-            Paer Haus Hub
-          </a>
-          <nav className="hidden items-center gap-6 text-sm text-muted sm:flex">
-            <a href="#price" className="hover:text-fg">
-              Price
-            </a>
-            <a href="#games" className="hover:text-fg">
-              Games
-            </a>
-            <a href="#sprint" className="hover:text-fg">
-              Sprint
-            </a>
-          </nav>
-          <a
-            href={chat}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-lime px-4 text-sm font-semibold text-ink"
-          >
-            <MessageCircle className="size-4" aria-hidden />
-            WhatsApp
-          </a>
+  return <div className="site-shell">
+    <header className="site-header">
+      <div className="header-main wrap">
+        <a href="#top" className="wordmark" aria-label={businessName}><span className="brand-square" aria-hidden="true">P</span><span>Paer Haus Hub<span className="wordmark-caption">PLAY LOCAL. PLAY LOUD.</span></span></a>
+        <nav className="desktop-nav" aria-label="Main navigation"><a href="#price">Price</a><a href="#games">Games</a><a href="#sprint">Sprint</a></nav>
+        <a href={bookingHref("session")} target="_blank" rel="noreferrer" className="header-chat"><MessageCircle size={17} aria-hidden="true" />WhatsApp</a>
+      </div>
+      <nav className="phone-nav" aria-label="Phone navigation"><a href="#price">Price <ArrowUpRight size={13} /></a><a href="#games">Games <ArrowUpRight size={13} /></a><a href="#sprint">Sprint <ArrowUpRight size={13} /></a></nav>
+    </header>
+
+    <main id="top">
+      <section className="hero wrap" ref={hero} aria-label="Welcome">
+        <div className="hero-copy"><p className="eyebrow"><span className="status-dot" />UGANDA / POP-UP CONSOLE SESSIONS</p>
+          <h1>Book the screen.<br /><span className="outline-type">Or enter</span><br /><span className="text-lime">the sprint.</span></h1>
+          <p className="hero-description">Your friends. One screen. A proper game.<br />PS4 sessions and weekend sprints. Winners paid the same day by mobile money.</p>
+          <div className="hero-actions"><BookingLink>Book a session</BookingLink><BookingLink sprint>Enter the sprint</BookingLink></div>
+          <div className="equipment"><span><Gamepad2 size={16} /> ONE PS4</span><span>43″ SCREEN</span><span>TWO PADS</span></div>
         </div>
-      </header>
-
-      <main id="top">
-        <section className="mx-auto max-w-5xl px-5 py-14 md:py-20">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-lime">
-            PS4 · one screen · two pads
-          </p>
-          <h1 className="mt-3 max-w-3xl font-display text-5xl leading-none tracking-wide sm:text-7xl">
-            Book the screen. Or enter the sprint.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-muted">
-            A pop-up console session. You play on a 43-inch TV. Winners of the weekend sprint are
-            paid the same day by mobile money.
-          </p>
-
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-card border border-line bg-surface p-5">
-              <Calendar className="size-5 text-lime" aria-hidden />
-              <p className="mt-3 text-sm text-muted">Next date</p>
-              <p className="font-display text-3xl tracking-wide">{slot.when}</p>
-              <p className="mt-1 text-sm text-muted">{slot.whenNote}</p>
-            </div>
-            <div className="rounded-card border border-line bg-surface p-5">
-              <MapPin className="size-5 text-ember" aria-hidden />
-              <p className="mt-3 text-sm text-muted">Place</p>
-              <p className="font-display text-3xl tracking-wide">{slot.where}</p>
-              <p className="mt-1 text-sm text-muted">{slot.whereNote}</p>
-            </div>
-          </div>
-
-          <a
-            href={chat}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-6 font-semibold text-ink"
-          >
-            <MessageCircle className="size-4" aria-hidden />
-            WhatsApp for the pin and the time
-          </a>
-        </section>
-
-        <section id="price" className="border-t border-line">
-          <div className="mx-auto max-w-5xl px-5 py-14">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-ember">Price</p>
-            <h2 className="mt-2 font-display text-4xl tracking-wide">Pay in {slot.currency}</h2>
-            <ul className="mt-8 grid gap-3 md:grid-cols-3">
-              {rates.map((rate) => (
-                <li key={rate.id} className="rounded-card border border-line bg-surface p-5">
-                  <p className="text-sm text-muted">{rate.name}</p>
-                  <p className="mt-3 font-display text-5xl tracking-wide">
-                    <span className="mr-2 text-2xl text-lime">{slot.currency}</span>
-                    {rate.price.toLocaleString("en-UG")}
-                  </p>
-                  <p className="mt-2 text-sm text-muted">{rate.note}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="games" className="border-t border-line bg-surface">
-          <div className="mx-auto max-w-5xl px-5 py-14">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-lime">
-              On the PS4
-            </p>
-            <h2 className="mt-2 font-display text-4xl tracking-wide">What you play</h2>
-            <ul className="mt-8 grid gap-3 sm:grid-cols-3">
-              {games.map((game) => (
-                <li key={game} className="rounded-card border border-line bg-bg px-5 py-6">
-                  <p className="font-display text-2xl tracking-wide">{game}</p>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 max-w-xl text-sm text-muted">
-              Ask for a title in the chat. If both discs are free, that is what goes on the screen.
-            </p>
-          </div>
-        </section>
-
-        <section id="sprint" className="border-t border-line">
-          <div className="mx-auto max-w-5xl px-5 py-14">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-muted">
-              Weekend sprint
-            </p>
-            <h2 className="mt-2 font-display text-4xl tracking-wide">How the bracket runs</h2>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {formats.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={format === item.id}
-                  onClick={() => setFormat(item.id)}
-                  className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
-                    format === item.id ? "bg-lime text-ink" : "border border-line text-fg"
-                  }`}
-                >
-                  {item.name}
-                </button>
-              ))}
-            </div>
-            <p className="mt-6 font-display text-3xl tracking-wide">{active?.when}</p>
-            <ul className="mt-4 max-w-xl space-y-3">
-              {active?.points.map((point) => (
-                <li key={point} className="border-l-2 border-lime pl-4">
-                  {point}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 max-w-xl text-sm text-muted">
-              Entry is {slot.currency} {rates[2].price.toLocaleString("en-UG")}. The house cut is said out loud before the
-              first match. The rest is paid to the podium before you leave.
-            </p>
-            <a
-              href={chat}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-fg px-6 font-semibold text-ink"
-            >
-              <MessageCircle className="size-4" aria-hidden />
-              Enter on WhatsApp
-            </a>
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-5 py-8 text-sm text-muted sm:flex-row sm:justify-between">
-          <p className="font-display text-xl tracking-wide text-fg">Paer Haus Hub</p>
-          <p>Next weekend · pop-up · prices in {slot.currency}</p>
+        <div className="match-card"><div className="match-top"><span>THE NEXT MEET-UP</span><span className="tag">LOCAL / LIVE</span></div>
+          <div className="match-art" aria-hidden="true"><div className="poster-word">PLAY<br /><span>IT OUT.</span></div><div className="button-motifs"><span>×</span><span>○</span><span>△</span><span>□</span></div><span className="art-caption">NO LOBBY. JUST YOU & THE SCREEN.</span></div>
+          <div className="match-detail"><CalendarDays size={20} /><div><span className="detail-label">NEXT DATE</span><strong>{slot.when}</strong><p>{slot.whenNote}</p></div></div>
+          <div className="match-detail"><MapPin size={20} /><div><span className="detail-label">THE PLACE</span><strong>{slot.where}</strong><p>{slot.whereNote}</p></div></div>
+          <div className="match-bottom"><span>PIN FIRST. THEN PULL UP.</span><ArrowUpRight size={18} /></div>
         </div>
-      </footer>
-    </div>
-  );
+      </section>
+
+      <div className="ticker" aria-label="Equipment"><span>ONE SCREEN</span><span className="text-ember">✳</span><span>TWO CONTROLLERS</span><span className="text-ember">✳</span><span>ALL GAME</span><span className="text-ember">✳</span><span>PLAY LOCAL</span></div>
+      <section className="section wrap how"><div><p className="eyebrow">01 / THE GAME PLAN</p><h2>Less organising.<br />More playing.</h2></div><ol className="steps">{[
+        ["Message us", "Pick a session or put your name in for the sprint."],
+        ["Get the details", "We send the time and location pin. Wait for the pin before you travel."],
+        ["Show up. Play.", "One PS4. Two controllers. A 43-inch TV. You bring the game."],
+      ].map(([title, detail], i) => <li key={title}><span className="step-number">0{i + 1}</span><div><h3>{title}</h3><p>{detail}</p></div></li>)}</ol></section>
+
+      <section id="price" className="section section-rule"><div className="wrap"><div className="section-heading"><div><p className="eyebrow">02 / PICK YOUR PLAY</p><h2>Your time. Your screen.</h2></div><span className="small-note">STRAIGHT-UP PRICES. ALL IN UGX.</span></div>
+        <ul className="price-grid">{rates.map((rate, i) => <li key={rate.id} className={`price-card ${rate.id === "sprint" ? "sprint-price" : ""}`}><div className="price-top"><span>0{i + 1} / {rate.id === "sprint" ? "THE COMPETITION" : "THE SESSION"}</span>{rate.id === "sprint" ? <Trophy size={22} /> : <Gamepad2 size={22} />}</div><h3>{rate.name}</h3><p className="price-amount"><span>UGX</span>{rate.price.toLocaleString("en-UG")}</p><p className="price-note">{rate.note}</p><BookingLink sprint={rate.id === "sprint"} rateId={rate.id}>{rate.id === "sprint" ? "Enter the sprint" : `Book ${rate.name.toLowerCase()}`}</BookingLink></li>)}</ul>
+      </div></section>
+
+      <section id="games" className="section wrap"><div className="section-heading"><div><p className="eyebrow">03 / ON THE CONSOLE</p><h2>Bring your game face.</h2></div><span className="small-note">LOCAL MULTIPLAYER. REAL COMPETITION.</span></div><ul className="games-grid">{games.map((game, i) => <li key={game}><span className="game-symbol" aria-hidden="true">{["×", "○", "△"][i]}</span><span className="game-number">PS4 / 0{i + 1}</span><h3>{game}</h3></li>)}</ul><p className="game-footnote"><MessageCircle size={16} />Ask for a title on WhatsApp. If both discs are free, that is what goes on the screen.</p></section>
+
+      <section id="sprint" className="section section-rule sprint-section"><div className="wrap"><div className="section-heading"><div><p className="eyebrow text-ember">04 / THE WEEKEND SPRINT</p><h2>A little friendly rivalry.<br /><span className="text-ember">A lot to play for.</span></h2></div><span className="sprint-stamp"><Trophy size={26} />PLAY FOR THE PODIUM</span></div>
+        <div className="sprint-layout"><div className="sprint-copy"><div className="format-toggle" role="group" aria-label="Tournament format">{formats.map((item) => <button type="button" key={item.id} aria-pressed={format === item.id} onClick={() => navigate({ search: (prev) => ({ ...prev, format: item.id }), hash: "sprint", replace: true })}>{item.name}</button>)}</div><h3 className="format-heading">{active?.when}</h3><ul className="format-points">{active?.points.map((point) => <li key={point}><Check size={17} />{point}</li>)}</ul>
+          <div className="payout-rule"><p><span>SPRINT ENTRY</span><strong>{money(sprintRate.price)}</strong></p><p>{houseCutRule}</p><span className="payout-note">PAID BY MOBILE MONEY.</span></div><BookingLink sprint>Enter on WhatsApp</BookingLink>
+        </div><div className="tournament-visual"><div className="visual-label"><span>{format === "elim" ? "THE ROAD TO THE FINAL" : "EVERY ROUND COUNTS"}</span><span>EXAMPLE ONLY</span></div>{format === "elim" ? <div className="bracket" aria-label="Illustrative eight-player elimination bracket"><div className="bracket-column"><span className="round-label">QUARTERS</span>{[1, 2, 3, 4].map((pair) => <div className="pair" key={pair}><span>Player {pair * 2 - 1}</span><span>Player {pair * 2}</span></div>)}</div><div className="bracket-column semis"><span className="round-label">SEMIS</span>{[1, 2].map((pair) => <div className="pair" key={pair}><span>Winner {pair * 2 - 1}</span><span>Winner {pair * 2}</span></div>)}</div><div className="bracket-column final"><span className="round-label">FINAL</span><div className="pair"><span>Finalist 1</span><span>Finalist 2</span></div><Trophy className="final-trophy" size={28} /></div></div> : <div className="swiss-table"><table><caption className="sr-only">Illustrative Swiss pairings</caption><thead><tr><th>Round</th><th>Match A</th><th>Match B</th></tr></thead><tbody><tr><th>01</th><td>Player 1 vs 2</td><td>Player 3 vs 4</td></tr><tr><th>02</th><td>Similar records</td><td>Similar records</td></tr><tr><th>03</th><td>Similar records</td><td>Similar records</td></tr></tbody></table><p>Everyone plays the same rounds. Pairings change with the results.</p></div>}<p className="visual-footnote">Illustrative format, not a confirmed player list or schedule.</p></div></div>
+      </div></section>
+
+      <section className="section wrap faq-section"><div><p className="eyebrow">05 / BEFORE YOU PULL UP</p><h2>Good questions.<br />Straight answers.</h2></div><Accordion type="single" collapsible className="faq-list">{faqs.map((faq, i) => <AccordionItem value={String(i)} key={faq.question} className="border-line"><AccordionTrigger className="min-h-14 text-base font-semibold">{faq.question}</AccordionTrigger><AccordionContent className="text-muted leading-relaxed">{faq.answer}</AccordionContent></AccordionItem>)}</Accordion></section>
+      <section className="closing wrap"><p className="eyebrow">LESS SCROLLING. MORE PLAYING.</p><h2>See you at<br /><span className="text-lime">the screen.</span></h2><BookingLink>Book on WhatsApp</BookingLink><span className="closing-motif" aria-hidden="true">×</span></section>
+    </main>
+    <footer className="wrap footer"><span className="font-display text-xl">{businessName}</span><p>Next weekend · Pop-up · Prices in UGX</p><a href="#top">BACK TO TOP ↑</a></footer>
+    {pastHero && <div className="mobile-booking" data-testid="mobile-booking"><BookingLink>Book on WhatsApp</BookingLink></div>}
+  </div>;
 }
