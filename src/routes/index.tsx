@@ -2,7 +2,6 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { MapPin, Calendar, MessageCircle } from "lucide-react";
 import { formats, games, rates, slot, whatsappHref } from "@/data/hub";
-import shareImage from "@/assets/og.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { install?: string; platform?: string } => ({
@@ -15,20 +14,18 @@ export const Route = createFileRoute("/")({
     }
   },
   head: () => ({ meta: [
-    { title: "FEAR — console sessions & sprint tournaments" },
+    { title: "Paer Haus Hub — console sessions & sprint tournaments" },
     { name: "description", content: "Book a PS4 session or a weekend sprint. Next pop-up, prices in UGX, pin sent on WhatsApp." },
-    { property: "og:title", content: "FEAR — console sessions & sprint tournaments" },
+    { property: "og:title", content: "Paer Haus Hub — console sessions & sprint tournaments" },
     { property: "og:description", content: "Book a PS4 session or a weekend sprint. Next pop-up, prices in UGX, pin sent on WhatsApp." },
     { property: "og:type", content: "website" },
-    { property: "og:image", content: shareImage.url },
-    { name: "twitter:image", content: shareImage.url },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
   component: Home,
 });
 
 const message =
-  "I want a FEAR slot next weekend. Tell me the day, the pin, and whether it is a session or a sprint.";
+  "I want a Paer Haus Hub slot next weekend. Tell me the day, the pin, and whether it is a session or a sprint.";
 
 function Home() {
   const [format, setFormat] = useState<(typeof formats)[number]["id"]>("elim");
@@ -40,7 +37,7 @@ function Home() {
       <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
           <a href="#top" className="font-display text-2xl tracking-wide">
-            FEAR
+            Paer Haus Hub
           </a>
           <nav className="hidden items-center gap-6 text-sm text-muted sm:flex">
             <a href="#price" className="hover:text-fg">
@@ -114,7 +111,7 @@ function Home() {
                   <p className="text-sm text-muted">{rate.name}</p>
                   <p className="mt-3 font-display text-5xl tracking-wide">
                     <span className="mr-2 text-2xl text-lime">{slot.currency}</span>
-                    {rate.price}
+                    {rate.price.toLocaleString("en-UG")}
                   </p>
                   <p className="mt-2 text-sm text-muted">{rate.note}</p>
                 </li>
@@ -172,7 +169,7 @@ function Home() {
               ))}
             </ul>
             <p className="mt-6 max-w-xl text-sm text-muted">
-              Entry is {slot.currency} {rates[2].price}. The house cut is said out loud before the
+              Entry is {slot.currency} {rates[2].price.toLocaleString("en-UG")}. The house cut is said out loud before the
               first match. The rest is paid to the podium before you leave.
             </p>
             <a
@@ -190,7 +187,7 @@ function Home() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-5 py-8 text-sm text-muted sm:flex-row sm:justify-between">
-          <p className="font-display text-xl tracking-wide text-fg">FEAR</p>
+          <p className="font-display text-xl tracking-wide text-fg">Paer Haus Hub</p>
           <p>Next weekend · pop-up · prices in {slot.currency}</p>
         </div>
       </footer>

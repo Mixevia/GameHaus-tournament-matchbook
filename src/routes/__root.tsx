@@ -82,9 +82,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "FEAR — console sessions & sprint tournaments" },
+      { title: "Paer Haus Hub — console sessions & sprint tournaments" },
       { name: "description", content: "Book a PS4 session or a weekend sprint. Next pop-up, prices in UGX, pin sent on WhatsApp." },
-      { property: "og:title", content: "FEAR — console sessions & sprint tournaments" },
+      { property: "og:title", content: "Paer Haus Hub — console sessions & sprint tournaments" },
       { property: "og:description", content: "Book a PS4 session or a weekend sprint. Next pop-up, prices in UGX, pin sent on WhatsApp." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

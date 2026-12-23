@@ -13,19 +13,19 @@ export const rates = [
   {
     id: "half",
     name: "Half hour",
-    price: 300,
+    price: 5000,
     note: "Two players, one screen.",
   },
   {
     id: "hour",
     name: "Full hour",
-    price: 500,
+    price: 10000,
     note: "A private slot, or a warm-up before the sprint.",
   },
   {
     id: "sprint",
     name: "Sprint entry",
-    price: 200,
+    price: 50000,
     note: "Weekend bracket. Prize is the entry money, paid the same day by mobile money.",
   },
 ] as const;
