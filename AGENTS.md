@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Keep FEAR as a public TanStack Start website with static business content in `src/data`; the imported page does not use the source platform's database or sign-in scaffolding.
+- Preserve manifest-only home-screen support and the legacy iOS install query via the static install guide; no offline cache is required by the source.

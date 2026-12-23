@@ -1,0 +1,22 @@
+{
+  "name": "FEAR",
+  "short_name": "FEAR",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0e0b",
+  "theme_color": "#0c0e0b",
+  "icons": [
+    {
+      "src": "/__l5e/assets-v1/314d3e86-55b5-42dc-92e5-05a1e9af1634/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

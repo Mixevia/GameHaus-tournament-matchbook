@@ -1,0 +1,103 @@
+{
+  "source": "code-archive",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "Homepage and hub data",
+      "outcome": "Preserve FEAR page, prices, format selector, WhatsApp links",
+      "status": "verified",
+      "next_action": "None; compilation, routing tests, desktop/mobile browser interactions, manifest and legacy install query checked"
+    },
+    {
+      "capability": "schema",
+      "source": "Auth migration and database helpers",
+      "outcome": "Only unused template auth schema; no application database calls or exposed auth routes",
+      "status": "not_used",
+      "next_action": "If existing accounts were used outside this page, supply user export for Cloud migration"
+    },
+    {
+      "capability": "records",
+      "source": "Static hub data",
+      "outcome": "Static content bundled; no application record tables detected",
+      "status": "verified",
+      "next_action": "None; compilation, routing tests, desktop/mobile browser interactions, manifest and legacy install query checked"
+    },
+    {
+      "capability": "auth identities",
+      "source": "Unused auth helpers; passthrough AuthProvider",
+      "outcome": "No sign-in screen or reachable auth endpoint detected; no user export bundled",
+      "status": "not_used",
+      "next_action": "Confirm separately if there are external existing accounts to retain"
+    },
+    {
+      "capability": "authorization",
+      "source": "Public single-page website",
+      "outcome": "Preserve public access",
+      "status": "verified",
+      "next_action": "None; compilation, routing tests, desktop/mobile browser interactions, manifest and legacy install query checked"
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "Public media",
+      "outcome": "Preserve favicon, share image, home-screen icon and installation graphics",
+      "status": "verified",
+      "next_action": "None; compilation, routing tests, desktop/mobile browser interactions, manifest and legacy install query checked"
+    },
+    {
+      "capability": "external providers",
+      "source": "WhatsApp and Google Fonts used on page",
+      "outcome": "Preserve external links and fonts",
+      "status": "pending",
+      "next_action": "Supply FEAR desk WhatsApp number; source generic sharing URL preserved and verified. No booking message sent."
+    },
+    {
+      "capability": "public endpoints",
+      "source": "Homepage and Grok install metadata middleware",
+      "outcome": "Preserve homepage, manifest, and installation guide; no business API detected",
+      "status": "verified",
+      "next_action": "None; compilation, routing tests, desktop/mobile browser interactions, manifest and legacy install query checked"
+    },
+    {
+      "capability": "callbacks",
+      "source": "No reachable app callbacks detected",
+      "outcome": "Unused source auth broker replaced only if accounts need migration",
+      "status": "not_used",
+      "next_action": "None for public page"
+    },
+    {
+      "capability": "webhooks",
+      "source": "No webhook call sites or handlers detected",
+      "outcome": "None",
+      "status": "not_used",
+      "next_action": "None"
+    },
+    {
+      "capability": "schedules",
+      "source": "No active application schedules detected",
+      "outcome": "None",
+      "status": "not_used",
+      "next_action": "None"
+    },
+    {
+      "capability": "secrets",
+      "source": "No required secrets on reachable website",
+      "outcome": "No credentials needed for static page",
+      "status": "not_used",
+      "next_action": "None"
+    },
+    {
+      "capability": "cutover",
+      "source": "Source public URL not supplied",
+      "outcome": "Publish Lovable site when ready",
+      "status": "pending",
+      "next_action": "User publishes and updates any existing public links"
+    },
+    {
+      "capability": "verification",
+      "source": "Homepage, format selector, outbound links, install metadata",
+      "outcome": "Check in running app",
+      "status": "verified",
+      "next_action": "None; compilation, routing tests, desktop/mobile browser interactions, manifest and legacy install query checked"
+    }
+  ]
+}
