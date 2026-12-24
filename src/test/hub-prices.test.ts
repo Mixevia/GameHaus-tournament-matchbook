@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rates } from "@/data/hub";
 
-describe("Paer Haus Hub prices in UGX", () => {
+describe("GameHaus prices in UGX", () => {
   it("charges 5,000 for half an hour", () => {
     expect(rates.find((rate) => rate.id === "half")?.price).toBe(5000);
   });

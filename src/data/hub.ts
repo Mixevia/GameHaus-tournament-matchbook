@@ -64,7 +64,7 @@ export function whatsappHref(message: string) {
     : `https://wa.me/?text=${text}`;
 }
 
-export const businessName = "Paer Haus Hub";
+export const businessName = "GameHaus";
 export const houseCutRule = "Entry money, minus a house cut announced before the first match, is paid to the winners the same day.";
 export const sprintRate = rates[2];
 export const money = (amount: number) => `${slot.currency} ${amount.toLocaleString("en-UG")}`;

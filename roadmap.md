@@ -1,11 +1,8 @@
-# Migration tasks
-- [x] Inspect source and port the FEAR website, content, and assets.
-- [x] Preserve home-screen metadata and installation guide.
-- [x] Check desktop/mobile display, tournament choices, links, and installation paths.
-- [x] Set the booking WhatsApp number to +256789671833.
+# Current tasks
+- [x] Complete the imported website and preserve its installation guide.
+- [x] Apply and verify the approved tournament-night redesign at 360, 768 and 1280px.
+- [x] Rename the business GameHaus across the page, booking messages, share preview and installation metadata.
+- [x] Update the share poster, favicon and app icon without changing installation behaviour.
+- [x] Verify session prices of UGX 5,000/10,000 and sprint entry of UGX 10,000, with the house cut rule before the sprint booking action.
+- [x] Check booking intents, tournament formats, FAQ and phone booking bar; all 13 tests pass.
 - [ ] Publish and update existing public links — waiting for the user.
-- [x] Rename the business Paer Haus Hub and update half-hour/full-hour/sprint prices to UGX 5,000/10,000/50,000.
-- [x] Present and approve the redesign plan.
-- [ ] Apply and verify the approved redesign, 360px header, booking intents, diagrams, FAQ and phone booking bar.
-- [ ] Update social preview and icons without changing installation behaviour.
-- [ ] Set sprint entry to UGX 10,000 everywhere and place the fee beside the house cut rule.

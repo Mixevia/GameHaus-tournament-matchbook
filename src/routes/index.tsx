@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, MessageCircle, CalendarDays, MapPin, Gamepad2, ArrowRight, Trophy, Check } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { businessName, bookingHref, faqs, formats, games, houseCutRule, money, rates, slot, sprintRate } from "@/data/hub";
-import share from "@/assets/paer-share.webp.asset.json";
+import share from "@/assets/gamehaus-share.webp.asset.json";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { install?: string; platform?: string; format?: string } => ({
@@ -15,8 +15,8 @@ export const Route = createFileRoute("/")({
     if ((search.install === "1" || search.install === "true") && search.platform === "ios") throw redirect({ href: "/__grok/install/index.html" });
   },
   head: () => ({ meta: [
-    { title: "Paer Haus Hub — console sessions & sprint tournaments" },
-    { name: "description", content: "Your screen. Your game. Book a PS4 session or enter the weekend sprint at Paer Haus Hub. Prices in UGX. Book on WhatsApp." },
+    { title: "GameHaus — console sessions & sprint tournaments" },
+    { name: "description", content: "Your screen. Your game. Book a PS4 session or enter the weekend sprint at GameHaus. Prices in UGX. Book on WhatsApp." },
     { property: "og:title", content: businessName },
     { property: "og:description", content: "Book the screen. Or enter the sprint. PS4 sessions and weekend tournaments in Uganda." },
     { property: "og:type", content: "website" },
@@ -48,7 +48,7 @@ function Home() {
   return <div className="site-shell">
     <header className="site-header">
       <div className="header-main wrap">
-        <a href="#top" className="wordmark" aria-label={businessName}><span className="brand-square" aria-hidden="true">P</span><span>Paer Haus Hub<span className="wordmark-caption">PLAY LOCAL. PLAY LOUD.</span></span></a>
+        <a href="#top" className="wordmark" aria-label={businessName}><span className="brand-square" aria-hidden="true">G</span><span>{businessName}<span className="wordmark-caption">PLAY LOCAL. PLAY LOUD.</span></span></a>
         <nav className="desktop-nav" aria-label="Main navigation"><a href="#price">Price</a><a href="#games">Games</a><a href="#sprint">Sprint</a></nav>
         <a href={bookingHref("session")} target="_blank" rel="noreferrer" className="header-chat"><MessageCircle size={17} aria-hidden="true" />WhatsApp</a>
       </div>

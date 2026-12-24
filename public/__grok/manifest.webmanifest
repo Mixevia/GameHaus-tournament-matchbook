@@ -1,6 +1,6 @@
 {
-  "name": "Paer Haus Hub",
-  "short_name": "Paer Haus Hub",
+  "name": "GameHaus",
+  "short_name": "GameHaus",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -9,7 +9,7 @@
   "theme_color": "#0c0e0b",
   "icons": [
     {
-      "src": "/__l5e/assets-v1/8c618e9f-a0cc-4cbb-9932-9b2713ab6112/paer-icon.png",
+      "src": "/__l5e/assets-v1/c3455897-f2eb-4fd2-8e26-e5ceb0edf057/gamehaus-icon.png",
       "sizes": "180x180",
       "type": "image/png"
     },

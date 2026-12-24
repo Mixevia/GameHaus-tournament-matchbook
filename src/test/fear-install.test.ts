@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Route } from "@/routes/index";
 
-describe("legacy Paer Haus Hub installation query", () => {
+describe("legacy GameHaus installation query", () => {
   const validate = Route.options.validateSearch;
   if (typeof validate !== "function") throw new Error("Missing install query validation");
 
