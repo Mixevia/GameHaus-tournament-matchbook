@@ -3,7 +3,7 @@ export const whatsappE164 = "256789671833";
 
 export const slot = {
   when: "Next weekend",
-  whenNote: "Day and start time go out in the WhatsApp call.",
+  whenNote: "Day and start time are confirmed on WhatsApp.",
   where: "Pop-up",
   whereNote: "The pin is sent before you travel. Do not move until it lands.",
   currency: "UGX",
@@ -30,11 +30,8 @@ export const rates = [
   },
 ] as const;
 
-export const games = [
-  "Named in the weekend call",
-  "Local multiplayer only",
-  "Two controllers, one PS4",
-] as const;
+/** Add only confirmed game titles; the section stays hidden while empty. */
+export const games: string[] = [];
 
 export const formats = [
   {
@@ -74,6 +71,28 @@ export function bookingHref(intent: "session" | "sprint", rateId?: string) {
   return whatsappHref(intent === "sprint"
     ? `I want to enter the ${businessName} weekend sprint (${money(sprintRate.price)}). Please send the day, time, location pin and house cut details.`
     : `I want to book a ${businessName} session${option} Please send the day, time and location pin.`);
+}
+export type BookingDetails = {
+  rateId: (typeof rates)[number]["id"];
+  name: string;
+  day: string;
+  time: string;
+  players: string;
+};
+export const bookingConfirmation = "A slot is booked only once we confirm it on WhatsApp.";
+export function bookingDetailsHref(details: BookingDetails) {
+  const rate = rates.find((item) => item.id === details.rateId);
+  if (!rate) throw new Error("Choose a booking option.");
+  return whatsappHref([
+    `I want to ${rate.id === "sprint" ? `enter the ${businessName} weekend sprint` : `book a ${businessName} session`}.`,
+    `Option: ${rate.name} (${money(rate.price)})`,
+    `Name: ${details.name.trim()}`,
+    `Preferred day: ${details.day}`,
+    `Preferred time: ${details.time}`,
+    ...(rate.id === "sprint" ? [houseCutRule] : [`Players: ${details.players}`]),
+    "Please confirm availability, the day, time and location pin.",
+    "I understand my slot is booked only once you confirm it on WhatsApp.",
+  ].join("\n"));
 }
 export const faqs = [
   { question: "How do I book?", answer: "Message us on WhatsApp to book a session or enter the weekend sprint. We will confirm the day and start time." },

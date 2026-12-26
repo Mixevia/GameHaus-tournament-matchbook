@@ -4,5 +4,9 @@
 - [x] Rename the business GameHaus across the page, booking messages, share preview and installation metadata.
 - [x] Update the share poster, favicon and app icon without changing installation behaviour.
 - [x] Verify session prices of UGX 5,000/10,000 and sprint entry of UGX 10,000, with the house cut rule before the sprint booking action.
-- [x] Check booking intents, tournament formats, FAQ and phone booking bar; all 13 tests pass.
+- [x] Check booking intents, tournament formats, FAQ and phone booking bar; all 16 tests pass.
 - [ ] Publish and update existing public links — waiting for the user.
+
+- [x] Improve readability and section order; hide games until real titles exist.
+- [x] Add the WhatsApp booking panel and mobile bracket rounds.
+- [x] Verify the new booking messages and all existing behaviour.
