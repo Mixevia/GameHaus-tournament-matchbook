@@ -10,3 +10,7 @@
 - [x] Improve readability and section order; hide games until real titles exist.
 - [x] Add the WhatsApp booking panel and mobile bracket rounds.
 - [x] Verify the new booking messages and all existing behaviour.
+
+- [x] Add scoped anime.js bracket and booking-option motion, respecting reduced motion.
+- [x] Replace legacy installation with a new install button and manifest icons.
+- [x] Verify animations, resize, installation fallbacks and unchanged booking tests.

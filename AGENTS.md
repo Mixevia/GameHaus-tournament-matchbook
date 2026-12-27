@@ -31,4 +31,4 @@ use the editor.
 
 ## Project architecture
 - Keep FEAR as a public TanStack Start website with static business content in `src/data`; the imported page does not use the source platform's database or sign-in scaffolding.
-- Preserve manifest-only home-screen support and the legacy iOS install query via the static install guide; no offline cache is required by the source.
+- Keep installation manifest-only with an early server-rendered beforeinstallprompt capture and browser-menu fallback; no service worker or legacy installation redirect.
