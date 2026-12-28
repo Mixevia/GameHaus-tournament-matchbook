@@ -360,7 +360,7 @@ export function referralText(url = siteUrl, optionId: ReferralOptionId = "challe
 }
 
 export function referralWhatsAppHref(url = siteUrl, optionId: ReferralOptionId = "challenge") {
-  return `https://wa.me/?text=${encodeURIComponent(referralText(url, optionId))}`;
+  return `https://api.whatsapp.com/send/?text=${encodeURIComponent(referralText(url, optionId))}`;
 }
 
 export type SocialPlatform = "whatsapp" | "instagram" | "tiktok" | "x" | "youtube" | "facebook";

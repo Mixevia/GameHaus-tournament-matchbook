@@ -20,13 +20,25 @@ describe("GameHaus referral sharing", () => {
     expect(referralText(undefined, "curiosity")).toMatch(/Zero mercy/i);
   });
 
-  it("defaults to https://game-haus.vercel.app and encodes the selected option for WhatsApp", () => {
-    const url = new URL(referralWhatsAppHref(undefined, "crew"));
-    expect(url.origin).toBe("https://wa.me");
-    expect(url.pathname).toBe("/");
-    expect(url.searchParams.get("text")).toContain(businessName);
-    expect(url.searchParams.get("text")).toContain("https://game-haus.vercel.app");
-    expect(url.searchParams.get("text")).toMatch(/bragging rights/i);
+  it("uses direct api.whatsapp.com/send with intact single-pass UTF-8 emoji encoding for all options", () => {
+    for (const option of referralOptions) {
+      const raw = referralWhatsAppHref(undefined, option.id);
+      const url = new URL(raw);
+      expect(url.origin).toBe("https://api.whatsapp.com");
+      expect(url.pathname).toBe("/send/");
+      expect(raw).not.toContain("%25F0");
+      const decoded = url.searchParams.get("text") ?? "";
+      expect(decoded).toContain(businessName);
+      expect(decoded).toContain("https://game-haus.vercel.app");
+      expect(decoded).not.toContain("\uFFFD");
+    }
+    const challengeRaw = referralWhatsAppHref(undefined, "challenge");
+    expect(challengeRaw).toContain("%F0%9F%8E%AE");
+    expect(challengeRaw).toContain("%F0%9F%8F%86");
+    expect(challengeRaw).toContain("%F0%9F%91%89");
+    const crewRaw = referralWhatsAppHref(undefined, "crew");
+    expect(crewRaw).toContain("%F0%9F%91%80");
+    expect(new URL(crewRaw).searchParams.get("text")).toMatch(/bragging rights/i);
   });
 
   it("lists social platforms with real WhatsApp link and no fake placeholder URLs", () => {
