@@ -1,12 +1,15 @@
 import { useState } from "react";
 import {
   houseCutPercentLabel,
+  houseCutRate,
   money,
   sprintPayout,
   sprintPlayerCounts,
   sprintRate,
   transferFeeRule,
 } from "@/data/hub";
+
+const prizePoolPercentLabel = `${Number(((1 - houseCutRate) * 100).toFixed(1))}%`;
 
 export function SprintPayoutBreakdown({
   onOpenRules,
@@ -25,7 +28,7 @@ export function SprintPayoutBreakdown({
 
       <div className="payout-selector-block">
         <span className="payout-selector-label" id="payout-players-label">
-          Preview payout by players
+          Preview split by players
         </span>
         <div
           className="payout-player-tabs"
@@ -48,38 +51,32 @@ export function SprintPayoutBreakdown({
 
       <dl className="payout-table">
         <div>
-          <dt>Collected ({players} × {money(sprintRate.price)})</dt>
-          <dd className="tabular-nums">{money(payout.collected)}</dd>
+          <dt>Total collected</dt>
+          <dd className="tabular-nums">100%</dd>
         </div>
         <div>
-          <dt>GameHaus ({houseCutPercentLabel})</dt>
-          <dd className="tabular-nums">{money(payout.houseCut)}</dd>
+          <dt>GameHaus house cut</dt>
+          <dd className="tabular-nums">{houseCutPercentLabel}</dd>
         </div>
         <div className="payout-pool-row">
           <dt>Prize pool</dt>
-          <dd className="tabular-nums">{money(payout.prizePool)}</dd>
+          <dd className="tabular-nums">{prizePoolPercentLabel}</dd>
         </div>
         <div className="payout-winner-row">
-          <dt>1st place ({payout.firstSharePct}%)</dt>
-          <dd className="tabular-nums">{money(payout.first)}</dd>
+          <dt>1st place (of prize pool)</dt>
+          <dd className="tabular-nums">{payout.firstSharePct}%</dd>
         </div>
-        {payout.second > 0 && (
+        {payout.secondSharePct > 0 && (
           <div className="payout-winner-row">
-            <dt>2nd place ({payout.secondSharePct}%)</dt>
-            <dd className="tabular-nums">{money(payout.second)}</dd>
+            <dt>2nd place (of prize pool)</dt>
+            <dd className="tabular-nums">{payout.secondSharePct}%</dd>
           </div>
         )}
       </dl>
 
-      {payout.rounded && (
-        <p className="payout-footnote">
-          Exact 70% / 30% split is UGX 62,842.50 / UGX 26,932.50, rounded to whole shillings to
-          match the prize pool.
-        </p>
-      )}
-
       <p className="payout-footnote">
-        Fewer than 4: cancel and refund everyone in full. {transferFeeRule}
+        Fewer than 4 players: cancel and refund everyone in full (100%). Exact collection and
+        payout amounts are handled privately by admins. {transferFeeRule}
       </p>
 
       <button

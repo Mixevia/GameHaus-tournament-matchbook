@@ -74,6 +74,9 @@ describe("GameHaus 14.5% sprint payouts", () => {
     expect(sprintRulebook).toHaveLength(9);
     const combined = sprintRulebook.map((rule) => `${rule.title} ${rule.text}`).join(" ").toLowerCase();
     expect(combined).toContain("14.5%");
+    expect(sprintRulebook[0].text).toContain("85.5%");
+    expect(sprintRulebook[0].text).toContain("100%");
+    expect(sprintRulebook[0].text).not.toMatch(/UGX|\d{1,3},\d{3}/i);
     expect(combined).toContain("gamehaus pays the transfer fee");
     expect(combined).toContain("10 minutes' grace");
     expect(combined).toContain("no refund once the draw is made");

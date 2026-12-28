@@ -84,7 +84,7 @@ export const sprintPlaceholders = {
 };
 
 export const houseCutRule =
-  "House cut: 14.5% of entry fees. With eight players at UGX 15,000, that's UGX 120,000 collected, UGX 17,400 to GameHaus and UGX 102,600 in prizes.";
+  "House cut: 14.5% of entry fees. The remaining 85.5% forms the prize pool.";
 
 export const transferFeeRule = "Same day by mobile money. GameHaus pays the transfer fee.";
 
@@ -157,7 +157,7 @@ export const sprintRulebook = [
   {
     id: "house-cut",
     title: "House cut and payout tiers",
-    text: `${houseCutRule} 4–5 players: the winner takes the whole prize pool. 6–8 players: 70% to first and 30% to second. Fewer than 4: cancel and refund everyone in full.`,
+    text: `${houseCutRule} 4–5 players: the winner takes 100% of the prize pool. 6–8 players: 70% to first and 30% to second. Fewer than 4: cancel and refund everyone in full (100%).`,
   },
   {
     id: "late-arrival",
@@ -203,7 +203,7 @@ export const sprintRulebook = [
 
 /** Four launch-gate rule categories supplied by the owner. */
 export const sprintRules = {
-  houseCut: `${houseCutRule} 4–5 players: the winner takes the whole prize pool. 6–8 players: 70% to first and 30% to second. Fewer than 4: cancel and refund everyone in full.`,
+  houseCut: `${houseCutRule} 4–5 players: the winner takes 100% of the prize pool. 6–8 players: 70% to first and 30% to second. Fewer than 4: cancel and refund everyone in full (100%).`,
   lateArrivals:
     "10 minutes' grace from the player's called match, then they forfeit it. No refund once the draw is made.",
   draws: `Knockout draw: Play extra time and penalties if the game has them, otherwise replay once, then sudden death. Game and match settings: ${sprintPlaceholders.gameAndSettings}. Swiss draw: 3 points for a win, 1 for a draw, 0 for a loss. Rounds and tie-breaks: ${sprintPlaceholders.swissRoundsAndTieBreaks}.`,
