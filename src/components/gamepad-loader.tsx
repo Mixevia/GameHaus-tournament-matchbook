@@ -34,6 +34,7 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
   onCompleteRef.current = onComplete;
 
   const [exiting, setExiting] = useState(false);
+  const [releasing, setReleasing] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [isClimax, setIsClimax] = useState(false);
@@ -144,14 +145,21 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
     // Fade out chrome (such as the desktop sound toggle) when the solo-logo climax begins.
     const climaxTimer = window.setTimeout(() => {
       if (!disposed) setIsClimax(true);
-    }, 5680);
+    }, 5550);
+
+    // Unlock scroll and pointer interaction as soon as the final dissolve starts so the handoff feels immediate and seamless.
+    const releaseTimer = window.setTimeout(() => {
+      if (disposed) return;
+      setReleasing(true);
+      document.body.style.overflow = previousOverflow;
+    }, 6980);
 
     // Hard safety net so the loader can never trap a visitor on slow or restricted devices.
     const safetyTimer = window.setTimeout(() => {
       if (disposed) return;
       setExiting(true);
-      window.setTimeout(finish, 460);
-    }, 9600);
+      window.setTimeout(finish, 650);
+    }, 10200);
 
     const run = async () => {
       try {
@@ -191,12 +199,12 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
           );
         }
 
-        // 2. Trace the GameHaus logo outline as the loading bar across the first ~5.8s.
+        // 2. Trace the GameHaus logo outline as the loading bar across the first ~5.5s.
         tl.add(
           progressState,
           {
             value: 100,
-            duration: 5550,
+            duration: 5300,
             ease: "inOutCubic",
             onUpdate: () => {
               const p = Math.max(0, Math.min(100, progressState.value));
@@ -222,17 +230,35 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
           260,
         );
 
-        // 3. Fade out everything else (video, scrim, percentage, sound button) so only the logo glows.
+        // 3. Fade out video, audio (on desktop), scrim, and percentage into total darkness.
         if (videoRef.current) {
           tl.add(
             videoRef.current,
             {
               opacity: 0,
-              duration: 1180,
-              ease: "inOutQuad",
+              duration: 1120,
+              ease: "inOutSine",
             },
-            5680,
+            5520,
           );
+
+          if (desktop) {
+            const audioFade = { volume: 1 };
+            tl.add(
+              audioFade,
+              {
+                volume: 0,
+                duration: 1450,
+                ease: "inOutSine",
+                onUpdate: () => {
+                  if (videoRef.current && !videoRef.current.muted) {
+                    videoRef.current.volume = Math.max(0, Math.min(1, audioFade.volume));
+                  }
+                },
+              },
+              5600,
+            );
+          }
         }
 
         if (scrimRef.current) {
@@ -240,10 +266,10 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
             scrimRef.current,
             {
               opacity: 0,
-              duration: 980,
-              ease: "inOutQuad",
+              duration: 1000,
+              ease: "inOutSine",
             },
-            5680,
+            5520,
           );
         }
 
@@ -253,10 +279,10 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
             {
               opacity: 0,
               translateY: -6,
-              duration: 420,
-              ease: "inQuad",
+              duration: 500,
+              ease: "inOutSine",
             },
-            5720,
+            5560,
           );
         }
 
@@ -269,10 +295,10 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
             fillTargets,
             {
               opacity: [0, 1],
-              duration: 740,
-              ease: "outCubic",
+              duration: 820,
+              ease: "inOutCubic",
             },
-            5720,
+            5560,
           );
         }
 
@@ -281,10 +307,10 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
             gFillRef.current,
             {
               opacity: [0, 1],
-              duration: 540,
-              ease: "outCubic",
+              duration: 620,
+              ease: "inOutCubic",
             },
-            5860,
+            5720,
           );
         }
 
@@ -293,10 +319,10 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
             logoBloomRef.current,
             {
               opacity: [0.35, 1],
-              duration: 780,
-              ease: "outCubic",
+              duration: 860,
+              ease: "inOutCubic",
             },
-            5820,
+            5680,
           );
         }
 
@@ -304,35 +330,61 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
           tl.add(
             logoHaloRef.current,
             {
-              opacity: [0, 0.95],
-              scale: [0.82, 1.18],
-              duration: 1050,
-              ease: "outCubic",
+              opacity: [0, 0.92],
+              scale: [0.8, 1.14],
+              duration: 1080,
+              ease: "inOutSine",
             },
-            5820,
+            5680,
           );
         }
 
-        // 5. Hold the solo glowing logo for a beat, then gently swell and wipe into the first page at 8.0s.
+        // 5. Gently hold the solo glowing logo breathing forward in darkness.
         if (logoWrapRef.current) {
           tl.add(
             logoWrapRef.current,
             {
-              scale: [1, 1.07],
-              opacity: [1, 0.92],
-              duration: 520,
-              ease: "inOutCubic",
+              scale: [1, 1.035],
+              duration: 820,
+              ease: "inOutSine",
             },
-            7180,
+            6120,
+          );
+        }
+
+        // 6. Softly dissolve the glowing logo outward while cross-fading the dark veil into the first page.
+        if (logoWrapRef.current) {
+          tl.add(
+            logoWrapRef.current,
+            {
+              scale: [1.035, 1.11],
+              opacity: [1, 0],
+              duration: 820,
+              ease: "inOutSine",
+            },
+            6920,
+          );
+        }
+
+        if (logoHaloRef.current) {
+          tl.add(
+            logoHaloRef.current,
+            {
+              scale: [1.14, 1.48],
+              opacity: [0.92, 0],
+              duration: 980,
+              ease: "inOutSine",
+            },
+            6880,
           );
         }
 
         tl.add(
           root,
           {
-            translateY: ["0%", "-100%"],
-            duration: 620,
-            ease: "inOutQuart",
+            opacity: [1, 0],
+            duration: 1080,
+            ease: "inOutSine",
             onComplete: () => {
               if (!disposed) {
                 window.clearTimeout(safetyTimer);
@@ -340,13 +392,13 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
               }
             },
           },
-          7380,
+          7020,
         );
       } catch {
         if (!disposed) {
           window.clearTimeout(safetyTimer);
           setExiting(true);
-          window.setTimeout(finish, 420);
+          window.setTimeout(finish, 650);
         }
       }
     };
@@ -356,6 +408,7 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
     return () => {
       disposed = true;
       window.clearTimeout(climaxTimer);
+      window.clearTimeout(releaseTimer);
       window.clearTimeout(safetyTimer);
       window.removeEventListener("pointerdown", unlockSound);
       window.removeEventListener("keydown", unlockSound);
@@ -374,7 +427,7 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
       </noscript>
       <div
         ref={rootRef}
-        className={`gamepad-loader ${exiting ? "is-exiting" : ""}`}
+        className={`gamepad-loader ${releasing ? "is-releasing" : ""} ${exiting ? "is-exiting" : ""}`}
         role="status"
         aria-live="polite"
         aria-label={`Loading ${businessName}`}
