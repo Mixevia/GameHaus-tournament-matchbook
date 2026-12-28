@@ -43,6 +43,12 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--lime); outline-
 .header-chat { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 19px; background: var(--lime); color: var(--ink); font-size: 12px; font-weight: 700; }
 .phone-nav { display: none; }
 .hero { display: grid; grid-template-columns: 1.1fr .85fr; gap: 74px; padding-block: 70px 64px; align-items: center; }
+.hero-scene { min-width: 0; display: grid; gap: 20px; }
+.room-illustration { margin: 0; border: 1px solid var(--line); background: var(--surface); }
+.room-illustration img { width: 100%; height: auto; display: block; }
+.room-illustration figcaption { padding: 12px; color: var(--muted); font-size: 12px; letter-spacing: 1px; }
+.request-error { color: var(--ember); font-size: 16px; margin: 18px 0 0; }
+.booking-panel button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--lime); margin: 0 0 20px; }
 .status-dot { background: var(--lime); width: 6px; height: 6px; border-radius: 50%; }
 h1,h2,h3,p { margin-top: 0; }

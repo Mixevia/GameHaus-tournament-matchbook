@@ -14,3 +14,8 @@
 - [x] Add scoped anime.js bracket and booking-option motion, respecting reduced motion.
 - [x] Replace legacy installation with a new install button and manifest icons.
 - [x] Verify animations, resize, installation fallbacks and unchanged booking tests.
+
+- [ ] Prepare and visually inspect the six-moment desktop/phone storyboard from supplied footage.
+- [ ] Apply static illustration, optional booking games and standalone game requests; verify all WhatsApp flows.
+- [ ] Publish sprint rules and open entries — waiting for the owner's house cut and match rules.
+- [ ] Implement room-to-bracket transition — waiting for storyboard approval.

@@ -30,7 +30,7 @@ export const rates = [
   },
 ] as const;
 
-/** Add only confirmed game titles; the section stays hidden while empty. */
+/** Add only confirmed game titles; hide the available-title list while empty. */
 export const games: string[] = [];
 
 export const formats = [
@@ -78,6 +78,7 @@ export type BookingDetails = {
   day: string;
   time: string;
   players: string;
+  gamesWanted?: string;
 };
 export const bookingConfirmation = "A slot is booked only once we confirm it on WhatsApp.";
 export function bookingDetailsHref(details: BookingDetails) {
@@ -90,9 +91,31 @@ export function bookingDetailsHref(details: BookingDetails) {
     `Preferred day: ${details.day}`,
     `Preferred time: ${details.time}`,
     ...(rate.id === "sprint" ? [houseCutRule] : [`Players: ${details.players}`]),
+    ...(details.gamesWanted?.trim() ? [`Games wanted: ${details.gamesWanted.trim()}`] : []),
     "Please confirm availability, the day, time and location pin.",
     "I understand my slot is booked only once you confirm it on WhatsApp.",
   ].join("\n"));
+}
+export const gameRequestNote = "A request does not guarantee the game will be available.";
+export function gameRequestHref(game: string, name = "") {
+  if (!game.trim()) throw new Error("Enter a game name.");
+  return whatsappHref([
+    `${businessName} game request: ${game.trim()}.`,
+    ...(name.trim() ? [`Name: ${name.trim()}.`] : []),
+    gameRequestNote,
+  ].join("\n"));
+}
+
+/** Entries remain closed until the owner supplies all four published rules. */
+export const sprintRules = { houseCut: "", lateArrivals: "", draws: "", disconnections: "" };
+export function canOpenSprintEntries(rules: typeof sprintRules) {
+  return Object.values(rules).every((rule) => Boolean(rule.trim()));
+}
+export const sprintEntriesOpen = canOpenSprintEntries(sprintRules);
+export const sprintPendingNote = "Sprint entries are not open yet. The house cut and rules for late arrivals, draws and disconnections must be published first.";
+export const sprintRulesHref = whatsappHref(`Please send the ${businessName} sprint house cut and rules for late arrivals, draws and disconnections. I understand entries are not open yet.`);
+export function bookingRequestHref(details: BookingDetails) {
+  return details.rateId === "sprint" && !sprintEntriesOpen ? sprintRulesHref : bookingDetailsHref(details);
 }
 export const faqs = [
   { question: "How do I book?", answer: "Message us on WhatsApp to book a session or enter the weekend sprint. We will confirm the day and start time." },
