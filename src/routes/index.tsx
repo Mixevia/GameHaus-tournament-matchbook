@@ -25,6 +25,7 @@ import {
   sprintRulesHref,
   transferFeeRule,
 } from "@/data/hub";
+import { GamepadLoader } from "@/components/gamepad-loader";
 import { ShareAndSocials } from "@/components/share-and-socials";
 import { SignatureSequence, type BookRequestOptions } from "@/components/signature-sequence";
 import { SprintPayoutBreakdown } from "@/components/sprint-payout-breakdown";
@@ -423,6 +424,7 @@ function Home() {
   const bookingNameInputRef = useRef<HTMLInputElement>(null);
   const promptTimerRef = useRef<number | null>(null);
   const focusTimerRef = useRef<number | null>(null);
+  const [showLoader, setShowLoader] = useState(true);
   const [pastHero, setPastHero] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [bookingRateId, setBookingRateId] = useState<BookingDetails["rateId"]>("1h");
@@ -514,6 +516,7 @@ function Home() {
 
   return (
     <div className="site-shell">
+      {showLoader && <GamepadLoader onComplete={() => setShowLoader(false)} />}
       <header className="site-header">
         <div className="header-main wrap">
           <a href="#top" className="wordmark whitespace-nowrap shrink-0" aria-label={businessName}>
