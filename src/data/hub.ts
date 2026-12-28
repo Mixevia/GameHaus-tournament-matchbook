@@ -241,9 +241,12 @@ export type BookingDetails = {
   time: string;
   players: string;
   gamesWanted?: string;
+  sprintRulesAccepted?: boolean;
 };
 
 export const bookingConfirmation = "A slot is booked only once we confirm it on WhatsApp.";
+export const sprintRulesAgreementText =
+  "I have read, understood, and agree to the GameHaus sprint rules.";
 
 export function bookingDetailsHref(details: BookingDetails) {
   const rate = rates.find((item) => item.id === details.rateId);
@@ -256,7 +259,11 @@ export function bookingDetailsHref(details: BookingDetails) {
       `Preferred day: ${details.day}`,
       `Preferred time: ${details.time}`,
       ...(rate.id === "sprint"
-        ? [houseCutRule, transferFeeRule]
+        ? [
+            houseCutRule,
+            transferFeeRule,
+            ...(details.sprintRulesAccepted ? [sprintRulesAgreementText] : []),
+          ]
         : [`Players: ${details.players}`]),
       ...(details.gamesWanted?.trim() ? [`Games wanted: ${details.gamesWanted.trim()}`] : []),
       "Please confirm availability, the day, time and location pin.",
@@ -279,9 +286,13 @@ export function gameRequestHref(game: string, name = "") {
 }
 
 export function bookingRequestHref(details: BookingDetails) {
-  return details.rateId === "sprint" && !sprintEntriesOpen
-    ? sprintRulesHref
-    : bookingDetailsHref(details);
+  if (details.rateId === "sprint" && !sprintEntriesOpen) {
+    return sprintRulesHref;
+  }
+  if (details.rateId === "sprint" && details.sprintRulesAccepted === false) {
+    throw new Error("Confirm you have read, understood, and agree to the sprint rules.");
+  }
+  return bookingDetailsHref(details);
 }
 
 export const faqs = [
@@ -303,5 +314,100 @@ export const faqs = [
   {
     question: "How are sprint winners paid?",
     answer: `${houseCutRule} ${transferFeeRule}`,
+  },
+];
+
+export const siteUrl = "https://game-haus.vercel.app";
+
+export type ReferralOptionId = "challenge" | "crew" | "curiosity";
+
+export type ReferralOption = {
+  id: ReferralOptionId;
+  label: string;
+  summary: string;
+};
+
+export const referralOptions: readonly ReferralOption[] = [
+  {
+    id: "challenge",
+    label: "Challenge a friend",
+    summary:
+      "Think you can actually beat me? 🎮\n\nPull up to GameHaus — pop-up PS4 sessions & a weekend sprint where winners get paid same day by mobile money. 🏆\n\nNo excuses, come prove it 👉",
+  },
+  {
+    id: "crew",
+    label: "Rally the crew",
+    summary:
+      "Who's locking in this weekend? 👀\n\nBig screen. Two pads. Main character energy & unlimited bragging rights. 🎮\n\nGrab a slot or enter the sprint at GameHaus 👉",
+  },
+  {
+    id: "curiosity",
+    label: "Spark curiosity",
+    summary:
+      "One screen. Two pads. Zero mercy. 🏆\n\nReal talk, you don't wanna miss what's going down at GameHaus this weekend 👉",
+  },
+] as const;
+
+export const referralCopy = {
+  title: businessName,
+  summary: referralOptions[0].summary,
+};
+
+export function referralText(url = siteUrl, optionId: ReferralOptionId = "challenge") {
+  const option = referralOptions.find((item) => item.id === optionId) ?? referralOptions[0];
+  const cleanUrl = url.trim();
+  return cleanUrl ? `${option.summary} ${cleanUrl}` : option.summary;
+}
+
+export function referralWhatsAppHref(url = siteUrl, optionId: ReferralOptionId = "challenge") {
+  return `https://wa.me/?text=${encodeURIComponent(referralText(url, optionId))}`;
+}
+
+export type SocialPlatform = "whatsapp" | "instagram" | "tiktok" | "x" | "youtube" | "facebook";
+
+export type SocialHandle = {
+  id: SocialPlatform;
+  label: string;
+  handle: string;
+  url: string;
+};
+
+/** Fill in each platform's real handle and URL when ready; empty URLs display as "Link soon". */
+export const socialHandles: SocialHandle[] = [
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    handle: "+256 789 671 833",
+    url: whatsappHref(`Hi ${businessName}, I found you on your website and have a question.`),
+  },
+  {
+    id: "instagram",
+    label: "Instagram",
+    handle: "",
+    url: "",
+  },
+  {
+    id: "tiktok",
+    label: "TikTok",
+    handle: "",
+    url: "",
+  },
+  {
+    id: "x",
+    label: "X",
+    handle: "",
+    url: "",
+  },
+  {
+    id: "youtube",
+    label: "YouTube",
+    handle: "",
+    url: "",
+  },
+  {
+    id: "facebook",
+    label: "Facebook",
+    handle: "",
+    url: "",
   },
 ];

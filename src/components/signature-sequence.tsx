@@ -3,12 +3,17 @@ import { ArrowUpRight, Gamepad2, Trophy } from "lucide-react";
 import { InstallGameHaus } from "@/components/install-gamehaus";
 import { RoomWireframeSvg } from "@/components/room-wireframe-svg";
 import {
-  bookingHref,
+  type BookingDetails,
   rates,
   slot,
   sprintEntriesOpen,
   sprintRulesHref,
 } from "@/data/hub";
+
+export type BookRequestOptions = {
+  rateId?: BookingDetails["rateId"];
+  sprint?: boolean;
+};
 
 const FRAME_COUNT = 30;
 const HEADLINE_PLAIN = "Book the screen. Or enter ";
@@ -24,23 +29,38 @@ function ActionButton({
   sprint = false,
   rateId,
   className = "",
+  onBookRequest,
 }: {
   children: React.ReactNode;
   sprint?: boolean;
-  rateId?: string;
+  rateId?: BookingDetails["rateId"];
   className?: string;
+  onBookRequest: (options: BookRequestOptions) => void;
 }) {
   const closedSprint = sprint && !sprintEntriesOpen;
+  if (closedSprint) {
+    return (
+      <a
+        href={sprintRulesHref}
+        target="_blank"
+        rel="noreferrer"
+        className={`action action-orange ${className}`}
+      >
+        <span className="whitespace-nowrap">Ask about sprint rules</span>
+        <ArrowUpRight size={18} aria-hidden="true" />
+      </a>
+    );
+  }
   return (
     <a
-      href={closedSprint ? sprintRulesHref : bookingHref(sprint ? "sprint" : "session", rateId)}
-      target="_blank"
-      rel="noreferrer"
+      href="#book"
+      onClick={(event) => {
+        event.preventDefault();
+        onBookRequest({ ...(rateId ? { rateId } : {}), sprint });
+      }}
       className={`action ${sprint ? "action-orange" : "action-lime"} ${className}`}
     >
-      <span className="whitespace-nowrap">
-        {closedSprint ? "Ask about sprint rules" : children}
-      </span>
+      <span className="whitespace-nowrap">{children}</span>
       <ArrowUpRight size={18} aria-hidden="true" />
     </a>
   );
@@ -208,8 +228,10 @@ function frameUrl(kind: "push" | "scan", index: number) {
 
 export function SignatureSequence({
   heroRef,
+  onBookRequest,
 }: {
   heroRef: React.RefObject<HTMLElement | null>;
+  onBookRequest: (options: BookRequestOptions) => void;
 }) {
   const { reducedMotion, dataSaver } = useEnvironmentPrefs();
   const stageARef = useRef<HTMLElement>(null);
@@ -219,6 +241,8 @@ export function SignatureSequence({
 
   const pushFramesRef = useRef<(HTMLImageElement | null)[]>([]);
   const scanFramesRef = useRef<(HTMLImageElement | null)[]>([]);
+  const scanStartedRef = useRef(false);
+  const stageAProgressRef = useRef(0);
   const lastDrawKeyRef = useRef<string>("");
 
   const [typedCount, setTypedCount] = useState(FULL_HEADLINE.length);
@@ -226,6 +250,7 @@ export function SignatureSequence({
   const [stageBProgress, setStageBProgress] = useState(0);
   const [pricesEntered, setPricesEntered] = useState(false);
   const [framesReady, setFramesReady] = useState(false);
+  const [scanLoadedCount, setScanLoadedCount] = useState(0);
 
   // Brief typing effect under 1.2s; full headline starts visible in SSR HTML for no-JS readability.
   useEffect(() => {
@@ -252,48 +277,58 @@ export function SignatureSequence({
     return () => cancelAnimationFrame(raf);
   }, [reducedMotion]);
 
-  // Progressive lazy frame loader (skipped on reduced motion or data saver).
+  // Initial loader: fetch only the first (push) frame set (skipped on reduced motion or data saver).
   useEffect(() => {
     if (reducedMotion || dataSaver) return;
     let cancelled = false;
     pushFramesRef.current = new Array(FRAME_COUNT).fill(null);
     scanFramesRef.current = new Array(FRAME_COUNT).fill(null);
+    scanStartedRef.current = false;
+    setScanLoadedCount(0);
 
-    const loadBatch = (kind: "push" | "scan", target: (HTMLImageElement | null)[]) =>
-      new Promise<void>((resolve) => {
-        let loaded = 0;
-        for (let i = 0; i < FRAME_COUNT; i++) {
-          const img = new Image();
-          img.decoding = "async";
-          img.src = frameUrl(kind, i);
-          img.onload = () => {
-            if (cancelled) return;
-            target[i] = img;
-            loaded += 1;
-            if (kind === "push" && i === 0) {
-              setFramesReady(true);
-            }
-            if (loaded === FRAME_COUNT) resolve();
-          };
-          img.onerror = () => {
-            loaded += 1;
-            if (loaded === FRAME_COUNT) resolve();
-          };
+    for (let i = 0; i < FRAME_COUNT; i++) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = frameUrl("push", i);
+      img.onload = () => {
+        if (cancelled) return;
+        pushFramesRef.current[i] = img;
+        if (i === 0) {
+          setFramesReady(true);
         }
-      });
-
-    // Prioritize push-in frames, then load scan frames once idle or right after.
-    void loadBatch("push", pushFramesRef.current).then(() => {
-      if (!cancelled) {
-        return loadBatch("scan", scanFramesRef.current);
-      }
-      return undefined;
-    });
+      };
+    }
 
     return () => {
       cancelled = true;
     };
   }, [reducedMotion, dataSaver]);
+
+  const shouldLoadScan = stageAProgress >= 0.08;
+
+  // Deferred loader: fetch the second (scan) frame set only once the visitor scrolls into Stage A.
+  useEffect(() => {
+    if (reducedMotion || dataSaver || !shouldLoadScan || scanStartedRef.current) return;
+    scanStartedRef.current = true;
+    let cancelled = false;
+
+    for (let i = 0; i < FRAME_COUNT; i++) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = frameUrl("scan", i);
+      img.onload = () => {
+        if (cancelled) return;
+        scanFramesRef.current[i] = img;
+        if (i === 0 || i === FRAME_COUNT - 1 || stageAProgressRef.current >= 0.34) {
+          setScanLoadedCount((count) => count + 1);
+        }
+      };
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldLoadScan, reducedMotion, dataSaver]);
 
   // Native scroll-driven progress for Stage A (Moments 1–3) & Stage B (Moments 5–6).
   useEffect(() => {
@@ -307,7 +342,9 @@ export function SignatureSequence({
       if (stageARef.current) {
         const rect = stageARef.current.getBoundingClientRect();
         const scrollable = Math.max(1, rect.height - vh);
-        setStageAProgress(clamp01(-rect.top / scrollable));
+        const nextProgress = clamp01(-rect.top / scrollable);
+        stageAProgressRef.current = nextProgress;
+        setStageAProgress(nextProgress);
       }
 
       if (stageBRef.current) {
@@ -345,16 +382,25 @@ export function SignatureSequence({
 
     if (p < 0.34) {
       const idx = Math.min(FRAME_COUNT - 1, Math.round(range(p, 0, 0.34) * (FRAME_COUNT - 1)));
-      key = `push-${idx}`;
-      img = pushFramesRef.current[idx] ?? pushFramesRef.current[0] ?? null;
+      if (pushFramesRef.current[idx]) {
+        img = pushFramesRef.current[idx];
+        key = `push-${idx}`;
+      } else {
+        img = pushFramesRef.current[0] ?? null;
+        key = "push-0";
+      }
     } else {
       const idx = Math.min(FRAME_COUNT - 1, Math.round(range(p, 0.34, 0.78) * (FRAME_COUNT - 1)));
-      key = `scan-${idx}`;
-      img =
-        scanFramesRef.current[idx] ??
-        scanFramesRef.current[0] ??
-        pushFramesRef.current[FRAME_COUNT - 1] ??
-        null;
+      if (scanFramesRef.current[idx]) {
+        img = scanFramesRef.current[idx];
+        key = `scan-${idx}`;
+      } else if (scanFramesRef.current[0]) {
+        img = scanFramesRef.current[0];
+        key = "scan-0";
+      } else {
+        img = pushFramesRef.current[FRAME_COUNT - 1] ?? pushFramesRef.current[0] ?? null;
+        key = pushFramesRef.current[FRAME_COUNT - 1] ? `push-${FRAME_COUNT - 1}` : "push-0";
+      }
     }
 
     if (!img || !img.complete || img.naturalWidth === 0) return;
@@ -382,7 +428,7 @@ export function SignatureSequence({
 
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(img, dx, dy, dw, dh);
-  }, [stageAProgress, reducedMotion, dataSaver, framesReady]);
+  }, [stageAProgress, reducedMotion, dataSaver, framesReady, scanLoadedCount]);
 
   // Price cards reveal in sequence once.
   useEffect(() => {
@@ -472,8 +518,8 @@ export function SignatureSequence({
               same day by mobile money.
             </p>
             <div className="hero-actions">
-              <ActionButton>Book a session</ActionButton>
-              <ActionButton sprint>Enter the sprint</ActionButton>
+              <ActionButton onBookRequest={onBookRequest}>Book a session</ActionButton>
+              <ActionButton sprint onBookRequest={onBookRequest}>Enter the sprint</ActionButton>
             </div>
             {!sprintEntriesOpen && (
               <p className="booking-send-note">
@@ -544,7 +590,11 @@ export function SignatureSequence({
                       {rate.price.toLocaleString("en-UG")}
                     </p>
                     <p className="ticket-note">{rate.note}</p>
-                    <ActionButton sprint={rate.id === "sprint"} rateId={rate.id}>
+                    <ActionButton
+                      sprint={rate.id === "sprint"}
+                      rateId={rate.id}
+                      onBookRequest={onBookRequest}
+                    >
                       {rate.id === "sprint" ? "Enter the sprint" : `Book ${rate.name.toLowerCase()}`}
                     </ActionButton>
                   </li>
@@ -571,8 +621,8 @@ export function SignatureSequence({
             <div className="bracket-stage-head">
               <h2>Who takes it?</h2>
               <div className="hero-actions">
-                <ActionButton>Book a session</ActionButton>
-                <ActionButton sprint>Enter the sprint</ActionButton>
+                <ActionButton onBookRequest={onBookRequest}>Book a session</ActionButton>
+                <ActionButton sprint onBookRequest={onBookRequest}>Enter the sprint</ActionButton>
               </div>
             </div>
             <BracketOverlaySvg progress={1} />
@@ -672,8 +722,8 @@ export function SignatureSequence({
                 same day by mobile money.
               </p>
               <div className="hero-actions">
-                <ActionButton>Book a session</ActionButton>
-                <ActionButton sprint>Enter the sprint</ActionButton>
+                <ActionButton onBookRequest={onBookRequest}>Book a session</ActionButton>
+                <ActionButton sprint onBookRequest={onBookRequest}>Enter the sprint</ActionButton>
               </div>
               {!sprintEntriesOpen && (
                 <p className="booking-send-note">
@@ -728,8 +778,8 @@ export function SignatureSequence({
           {/* Slim pinned action bar while scrolling Moments 2–3 (desktop + tablet) */}
           {stageAProgress > 0.28 && (
             <div className="stage-pinned-actions" aria-label="Quick booking actions">
-              <ActionButton>Book a session</ActionButton>
-              <ActionButton sprint>Enter the sprint</ActionButton>
+              <ActionButton onBookRequest={onBookRequest}>Book a session</ActionButton>
+              <ActionButton sprint onBookRequest={onBookRequest}>Enter the sprint</ActionButton>
             </div>
           )}
         </div>
@@ -773,7 +823,11 @@ export function SignatureSequence({
                     {rate.price.toLocaleString("en-UG")}
                   </p>
                   <p className="ticket-note">{rate.note}</p>
-                  <ActionButton sprint={rate.id === "sprint"} rateId={rate.id}>
+                  <ActionButton
+                    sprint={rate.id === "sprint"}
+                    rateId={rate.id}
+                    onBookRequest={onBookRequest}
+                  >
                     {rate.id === "sprint"
                       ? "Enter the sprint"
                       : `Book ${rate.name.toLowerCase()}`}
@@ -815,8 +869,8 @@ export function SignatureSequence({
                   <h2>Who takes it?</h2>
                 </div>
                 <div className="hero-actions">
-                  <ActionButton>Book a session</ActionButton>
-                  <ActionButton sprint>Enter the sprint</ActionButton>
+                  <ActionButton onBookRequest={onBookRequest}>Book a session</ActionButton>
+                  <ActionButton sprint onBookRequest={onBookRequest}>Enter the sprint</ActionButton>
                 </div>
               </div>
               <div className="bracket-overlay-wrap">

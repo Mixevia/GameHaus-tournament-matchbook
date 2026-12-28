@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, MessageCircle, Trophy, Check } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Trophy, Check, X } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/accordion";
 import {
   businessName,
-  bookingHref,
   bookingRequestHref,
   bookingConfirmation,
   type BookingDetails,
@@ -26,7 +25,8 @@ import {
   sprintRulesHref,
   transferFeeRule,
 } from "@/data/hub";
-import { SignatureSequence } from "@/components/signature-sequence";
+import { ShareAndSocials } from "@/components/share-and-socials";
+import { SignatureSequence, type BookRequestOptions } from "@/components/signature-sequence";
 import { SprintPayoutBreakdown } from "@/components/sprint-payout-breakdown";
 import { SprintRulesDialog } from "@/components/sprint-rules-dialog";
 import { pressBookingOption, useBracketMotion } from "@/hooks/use-gamehaus-motion";
@@ -61,41 +61,84 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
+type BookingPrompt = {
+  id: number;
+  message: string;
+  isSprint: boolean;
+};
+
 function BookingLink({
   children,
   sprint = false,
   rateId,
   className = "",
   closedSprintLabel = "Ask about sprint rules",
+  onBookRequest,
 }: {
   children: React.ReactNode;
   sprint?: boolean;
-  rateId?: string;
+  rateId?: BookingDetails["rateId"];
   className?: string;
   closedSprintLabel?: string;
+  onBookRequest: (options: BookRequestOptions) => void;
 }) {
+  if (sprint && !sprintEntriesOpen) {
+    return (
+      <a
+        href={sprintRulesHref}
+        target="_blank"
+        rel="noreferrer"
+        className={`action action-orange ${className}`}
+      >
+        <span className="whitespace-nowrap">{closedSprintLabel}</span>
+        <ArrowUpRight size={18} aria-hidden="true" />
+      </a>
+    );
+  }
   return (
     <a
-      href={
-        sprint && !sprintEntriesOpen
-          ? sprintRulesHref
-          : bookingHref(sprint ? "sprint" : "session", rateId)
-      }
-      target="_blank"
-      rel="noreferrer"
+      href="#book"
+      onClick={(event) => {
+        event.preventDefault();
+        onBookRequest({ ...(rateId ? { rateId } : {}), sprint });
+      }}
       className={`action ${sprint ? "action-orange" : "action-lime"} ${className}`}
     >
-      <span className="whitespace-nowrap">
-        {sprint && !sprintEntriesOpen ? closedSprintLabel : children}
-      </span>
+      <span className="whitespace-nowrap">{children}</span>
       <ArrowUpRight size={18} aria-hidden="true" />
     </a>
   );
 }
 
-function BookingPanel({ onOpenRules }: { onOpenRules: () => void }) {
-  const [rateId, setRateId] = useState<BookingDetails["rateId"]>("1h");
+function BookingPanel({
+  rateId,
+  onRateChange,
+  prompt,
+  promptActive,
+  onDismissPrompt,
+  onOpenRules,
+  sprintRulesAccepted,
+  onSprintRulesAcceptedChange,
+  sprintRulesError,
+  onSprintRulesErrorChange,
+  formRef,
+  nameInputRef,
+}: {
+  rateId: BookingDetails["rateId"];
+  onRateChange: (rateId: BookingDetails["rateId"]) => void;
+  prompt: BookingPrompt | null;
+  promptActive: boolean;
+  onDismissPrompt: () => void;
+  onOpenRules: () => void;
+  sprintRulesAccepted: boolean;
+  onSprintRulesAcceptedChange: (accepted: boolean) => void;
+  sprintRulesError: string;
+  onSprintRulesErrorChange: (error: string) => void;
+  formRef: React.RefObject<HTMLFormElement | null>;
+  nameInputRef: React.RefObject<HTMLInputElement | null>;
+}) {
   const [ready, setReady] = useState(false);
+  const rulesCheckboxRef = useRef<HTMLInputElement>(null);
   useEffect(() => setReady(true), []);
   return (
     <section id="book" className="section wrap booking-panel" aria-labelledby="booking-title">
@@ -113,10 +156,24 @@ function BookingPanel({ onOpenRules }: { onOpenRules: () => void }) {
         <p className="confirmation-note">{bookingConfirmation}</p>
       </div>
       <form
+        ref={formRef}
         aria-label="Booking request"
         data-testid={ready ? "booking-ready" : undefined}
+        className={
+          promptActive
+            ? `booking-form-prompted ${rateId === "sprint" ? "booking-form-prompted-sprint" : ""}`
+            : ""
+        }
         onSubmit={(event) => {
           event.preventDefault();
+          if (rateId === "sprint" && sprintEntriesOpen && !sprintRulesAccepted) {
+            onSprintRulesErrorChange(
+              "Please read the sprint rules and confirm that you understand and agree before sending your booking request.",
+            );
+            rulesCheckboxRef.current?.focus();
+            return;
+          }
+          onSprintRulesErrorChange("");
           const data = new FormData(event.currentTarget);
           const value = (key: string) => String(data.get(key) ?? "");
           window.open(
@@ -127,12 +184,31 @@ function BookingPanel({ onOpenRules }: { onOpenRules: () => void }) {
               time: value("time"),
               players: value("players"),
               gamesWanted: value("games"),
+              ...(rateId === "sprint" ? { sprintRulesAccepted } : {}),
             }),
             "_blank",
             "noopener,noreferrer",
           );
         }}
       >
+        {prompt && (
+          <div
+            key={prompt.id}
+            role="status"
+            aria-live="polite"
+            className={`booking-prompt-banner ${prompt.isSprint ? "booking-prompt-sprint" : ""}`}
+          >
+            <p>{prompt.message}</p>
+            <button
+              type="button"
+              onClick={onDismissPrompt}
+              aria-label="Dismiss prompt"
+              className="booking-prompt-close"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <fieldset className="booking-options">
           <legend>Option</legend>
           {rates.map((rate) => (
@@ -143,7 +219,7 @@ function BookingPanel({ onOpenRules }: { onOpenRules: () => void }) {
                 value={rate.id}
                 checked={rateId === rate.id}
                 onChange={(event) => {
-                  setRateId(rate.id);
+                  onRateChange(rate.id);
                   const label = event.currentTarget.closest("label");
                   if (label) void pressBookingOption(label);
                 }}
@@ -159,6 +235,7 @@ function BookingPanel({ onOpenRules }: { onOpenRules: () => void }) {
           <label className="full-field" htmlFor="booking-name">
             Name
             <input
+              ref={nameInputRef}
               id="booking-name"
               name="name"
               autoComplete="name"
@@ -209,6 +286,31 @@ function BookingPanel({ onOpenRules }: { onOpenRules: () => void }) {
             <button type="button" className="rules-trigger-btn rules-trigger-inline" onClick={onOpenRules}>
               Read sprint rules
             </button>
+            {sprintEntriesOpen && (
+              <>
+                <label className="rules-agreement" htmlFor="sprint-rules-agreement">
+                  <input
+                    ref={rulesCheckboxRef}
+                    id="sprint-rules-agreement"
+                    name="sprintRulesAccepted"
+                    type="checkbox"
+                    checked={sprintRulesAccepted}
+                    aria-invalid={Boolean(sprintRulesError)}
+                    aria-describedby={sprintRulesError ? "sprint-rules-error" : undefined}
+                    onChange={(event) => {
+                      onSprintRulesAcceptedChange(event.currentTarget.checked);
+                      if (event.currentTarget.checked) onSprintRulesErrorChange("");
+                    }}
+                  />
+                  <span>I have read, understood, and agree to the GameHaus sprint rules.</span>
+                </label>
+                {sprintRulesError && (
+                  <p id="sprint-rules-error" role="alert" className="rules-agreement-error">
+                    {sprintRulesError}
+                  </p>
+                )}
+              </>
+            )}
           </div>
         )}
         {rateId === "sprint" && !sprintEntriesOpen && (
@@ -317,8 +419,17 @@ function GameRequests() {
 function Home() {
   const hero = useRef<HTMLElement>(null);
   const bracket = useRef<HTMLDivElement>(null);
+  const bookingFormRef = useRef<HTMLFormElement>(null);
+  const bookingNameInputRef = useRef<HTMLInputElement>(null);
+  const promptTimerRef = useRef<number | null>(null);
+  const focusTimerRef = useRef<number | null>(null);
   const [pastHero, setPastHero] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [bookingRateId, setBookingRateId] = useState<BookingDetails["rateId"]>("1h");
+  const [sprintRulesAccepted, setSprintRulesAccepted] = useState(false);
+  const [sprintRulesError, setSprintRulesError] = useState("");
+  const [bookingPrompt, setBookingPrompt] = useState<BookingPrompt | null>(null);
+  const [promptActive, setPromptActive] = useState(false);
   const { format: selected, round: selectedRound } = Route.useSearch();
   const navigate = Route.useNavigate();
   const format = selected === "swiss" ? "swiss" : "elim";
@@ -337,6 +448,70 @@ function Home() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (promptTimerRef.current !== null) window.clearTimeout(promptTimerRef.current);
+      if (focusTimerRef.current !== null) window.clearTimeout(focusTimerRef.current);
+    };
+  }, []);
+
+  const goToBookingRequest = useCallback(
+    (options: BookRequestOptions & { neutral?: boolean } = {}) => {
+      const nextRateId: BookingDetails["rateId"] = options.sprint
+        ? "sprint"
+        : options.rateId
+          ? options.rateId
+          : options.neutral
+            ? bookingRateId
+            : bookingRateId === "sprint"
+              ? "1h"
+              : bookingRateId;
+
+      setBookingRateId(nextRateId);
+      if (nextRateId !== "sprint") {
+        setSprintRulesAccepted(false);
+        setSprintRulesError("");
+      }
+
+      const chosenRate = rates.find((item) => item.id === nextRateId);
+      const isSprint = nextRateId === "sprint";
+      const message = options.neutral
+        ? "Make a booking request below: choose your play, add your details, then press Send on WhatsApp."
+        : isSprint
+          ? `Sprint entry (${money(chosenRate?.price ?? 15000)}) selected. Add your details, confirm you have read and agree to the sprint rules, then press Send on WhatsApp.`
+          : options.rateId && chosenRate
+            ? `${chosenRate.name} (${money(chosenRate.price)}) selected. Add your name, preferred day and time, then press Send on WhatsApp.`
+            : "Ready for your booking request. Pick your session, add your details, then press Send on WhatsApp.";
+
+      setBookingPrompt({ id: Date.now(), message, isSprint });
+      setPromptActive(false);
+      requestAnimationFrame(() => setPromptActive(true));
+
+      if (promptTimerRef.current !== null) window.clearTimeout(promptTimerRef.current);
+      promptTimerRef.current = window.setTimeout(() => setPromptActive(false), 1800);
+
+      const section = document.getElementById("book");
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (section) {
+        section.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        window.history.replaceState(null, "", "#book");
+      }
+
+      if (focusTimerRef.current !== null) window.clearTimeout(focusTimerRef.current);
+      focusTimerRef.current = window.setTimeout(
+        () => {
+          const chosenLabel = bookingFormRef.current?.querySelector<HTMLLabelElement>(
+            `label.chosen`,
+          );
+          if (chosenLabel && !reduced) void pressBookingOption(chosenLabel);
+          bookingNameInputRef.current?.focus({ preventScroll: true });
+        },
+        reduced ? 40 : 420,
+      );
+    },
+    [bookingRateId],
+  );
+
   return (
     <div className="site-shell">
       <header className="site-header">
@@ -351,7 +526,14 @@ function Home() {
             <a href="#price" className="whitespace-nowrap shrink-0">
               Price
             </a>
-            <a href="#book" className="whitespace-nowrap shrink-0">
+            <a
+              href="#book"
+              className="whitespace-nowrap shrink-0"
+              onClick={(event) => {
+                event.preventDefault();
+                goToBookingRequest({ neutral: true });
+              }}
+            >
               Book
             </a>
             <a href="#sprint" className="whitespace-nowrap shrink-0">
@@ -362,27 +544,56 @@ function Home() {
             </a>
           </nav>
           <a
-            href={bookingHref("session")}
-            target="_blank"
-            rel="noreferrer"
+            href="#book"
+            onClick={(event) => {
+              event.preventDefault();
+              goToBookingRequest();
+            }}
             className="header-chat whitespace-nowrap shrink-0"
           >
-            <MessageCircle size={17} aria-hidden="true" />
-            <span>WhatsApp</span>
+            <span>Book now</span>
+            <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>
         <nav className="phone-nav" aria-label="Phone navigation">
           <a href="#price">Price</a>
-          <a href="#book">Book</a>
+          <a
+            href="#book"
+            onClick={(event) => {
+              event.preventDefault();
+              goToBookingRequest({ neutral: true });
+            }}
+          >
+            Book
+          </a>
           <a href="#sprint">Sprint</a>
           <a href="#games">Games</a>
         </nav>
       </header>
 
       <main id="top">
-        <SignatureSequence heroRef={hero} />
+        <SignatureSequence heroRef={hero} onBookRequest={goToBookingRequest} />
 
-        <BookingPanel onOpenRules={() => setRulesOpen(true)} />
+        <BookingPanel
+          rateId={bookingRateId}
+          onRateChange={(next) => {
+            setBookingRateId(next);
+            if (next !== "sprint") {
+              setSprintRulesAccepted(false);
+              setSprintRulesError("");
+            }
+          }}
+          prompt={bookingPrompt}
+          promptActive={promptActive}
+          onDismissPrompt={() => setBookingPrompt(null)}
+          onOpenRules={() => setRulesOpen(true)}
+          sprintRulesAccepted={sprintRulesAccepted}
+          onSprintRulesAcceptedChange={setSprintRulesAccepted}
+          sprintRulesError={sprintRulesError}
+          onSprintRulesErrorChange={setSprintRulesError}
+          formRef={bookingFormRef}
+          nameInputRef={bookingNameInputRef}
+        />
 
         <section className="section how-band" aria-labelledby="how-title">
           <div className="wrap how">
@@ -472,7 +683,9 @@ function Home() {
                 </div>
                 <SprintPayoutBreakdown onOpenRules={() => setRulesOpen(true)} />
                 {!sprintEntriesOpen && <p className="booking-house-cut">{sprintPendingNote}</p>}
-                <BookingLink sprint>Enter on WhatsApp</BookingLink>
+                <BookingLink sprint onBookRequest={goToBookingRequest}>
+                  Enter the sprint
+                </BookingLink>
               </div>
               <div className="tournament-visual">
                 <div className="visual-label">
@@ -610,6 +823,8 @@ function Home() {
           </Accordion>
         </section>
 
+        <ShareAndSocials />
+
         <section className="closing wrap">
           <p className="eyebrow">Less scrolling. More playing.</p>
           <h2>
@@ -618,15 +833,17 @@ function Home() {
             <span className="text-lime">the screen.</span>
           </h2>
           <div className="hero-actions">
-            <BookingLink>Book on WhatsApp</BookingLink>
-            <BookingLink sprint>Enter the sprint</BookingLink>
+            <BookingLink onBookRequest={goToBookingRequest}>Make a booking request</BookingLink>
+            <BookingLink sprint onBookRequest={goToBookingRequest}>
+              Enter the sprint
+            </BookingLink>
           </div>
         </section>
       </main>
 
       <footer className="wrap footer">
         <span className="font-display text-xl">{businessName}</span>
-        <p>Next weekend · Pop-up · Prices in UGX · +256 789 671 833</p>
+        <p>Next weekend · Pop-up · Prices in UGX · Easy bookin&apos;</p>
         <a href="#top" className="whitespace-nowrap">
           Back to top ↑
         </a>
@@ -634,14 +851,30 @@ function Home() {
 
       {pastHero && (
         <div className="mobile-booking" data-testid="mobile-booking">
-          <BookingLink>Book session</BookingLink>
-          <BookingLink sprint closedSprintLabel="Sprint rules">
+          <BookingLink onBookRequest={goToBookingRequest}>Book session</BookingLink>
+          <BookingLink
+            sprint
+            closedSprintLabel="Sprint rules"
+            onBookRequest={goToBookingRequest}
+          >
             Sprint
           </BookingLink>
         </div>
       )}
 
-      <SprintRulesDialog open={rulesOpen} onOpenChange={setRulesOpen} />
+      <SprintRulesDialog
+        open={rulesOpen}
+        onOpenChange={setRulesOpen}
+        agreed={sprintRulesAccepted}
+        onAgree={
+          bookingRateId === "sprint" && sprintEntriesOpen
+            ? () => {
+                setSprintRulesAccepted(true);
+                setSprintRulesError("");
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,9 +11,13 @@ import { money, sprintRate, sprintRulebook } from "@/data/hub";
 export function SprintRulesDialog({
   open,
   onOpenChange,
+  agreed = false,
+  onAgree,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  agreed?: boolean;
+  onAgree?: () => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -34,6 +39,27 @@ export function SprintRulesDialog({
             </li>
           ))}
         </ol>
+        {onAgree && (
+          <div className="rules-dialog-footer">
+            {agreed ? (
+              <p className="rules-agreed-note">
+                <Check size={16} aria-hidden="true" />
+                <span>You have agreed to the sprint rules.</span>
+              </p>
+            ) : (
+              <button
+                type="button"
+                className="action action-orange w-full justify-center"
+                onClick={() => {
+                  onAgree();
+                  onOpenChange(false);
+                }}
+              >
+                <span>I have read, understood, and agree</span>
+              </button>
+            )}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

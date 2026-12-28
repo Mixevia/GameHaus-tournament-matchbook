@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { bookingHref, bookingDetailsHref, houseCutRule, transferFeeRule, type BookingDetails } from "@/data/hub";
+import {
+  bookingHref,
+  bookingDetailsHref,
+  bookingRequestHref,
+  houseCutRule,
+  sprintRulesAgreementText,
+  transferFeeRule,
+  type BookingDetails,
+} from "@/data/hub";
 
 const message = (intent: "session" | "sprint", rateId?: string) =>
   new URL(bookingHref(intent, rateId)).searchParams.get("text");
@@ -59,5 +67,14 @@ describe("GameHaus booking panel messages", () => {
       "I understand my slot is booked only once you confirm it on WhatsApp.",
     ].join("\n"));
     expect(text).not.toContain("Players:");
+  });
+  it("includes the sprint rules agreement line when confirmed and rejects unconfirmed sprint requests", () => {
+    expect(() =>
+      bookingRequestHref({ ...details, rateId: "sprint", sprintRulesAccepted: false }),
+    ).toThrow(/sprint rules/i);
+    const confirmedText = new URL(
+      bookingRequestHref({ ...details, rateId: "sprint", sprintRulesAccepted: true }),
+    ).searchParams.get("text");
+    expect(confirmedText).toContain(sprintRulesAgreementText);
   });
 });
