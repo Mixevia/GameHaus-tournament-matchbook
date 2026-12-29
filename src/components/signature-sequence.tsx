@@ -528,11 +528,11 @@ export function SignatureSequence({
             )}
             <InstallGameHaus />
             <p className="equipment-line">
-              <span>One PS4</span>
+              <span>Bring a rival</span>
               <span aria-hidden="true">·</span>
-              <span>43″ screen</span>
+              <span>Big-screen matches</span>
               <span aria-hidden="true">·</span>
-              <span>Two pads</span>
+              <span>Bragging rights</span>
             </p>
           </div>
         </section>
@@ -733,11 +733,11 @@ export function SignatureSequence({
               <div className="hero-install-row">
                 <InstallGameHaus />
                 <p className="equipment-line">
-                  <span>One PS4</span>
+                  <span>Bring a rival</span>
                   <span aria-hidden="true">·</span>
-                  <span>43″ screen</span>
+                  <span>Big-screen matches</span>
                   <span aria-hidden="true">·</span>
-                  <span>Two pads</span>
+                  <span>Bragging rights</span>
                 </p>
               </div>
             </div>
