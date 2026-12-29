@@ -1761,14 +1761,15 @@ h2 {
   transition: border-color 160ms ease, color 160ms ease;
 }
 
-.install-action:hover {
+.install-action:hover:not(:disabled) {
   border-color: var(--lime);
   color: var(--lime);
 }
 
 .install-action:disabled {
   color: var(--muted);
-  cursor: default;
+  opacity: 0.52;
+  cursor: not-allowed;
 }
 
 .install-dialog {

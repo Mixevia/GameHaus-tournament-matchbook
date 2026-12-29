@@ -6,15 +6,6 @@ const SQUARE_TRACE_PATH = "M 18 14 H 82 L 75 82 H 11 Z";
 const G_TRACE_PATH =
   "M 59 35 C 56 29 50 26 43 27 C 33 28 26 37 25 48 C 24 59 30 68 41 68 C 50 68 56 63 58 54 L 58.5 48 H 44";
 
-function isDesktopDevice(): boolean {
-  if (typeof window === "undefined") return false;
-  const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
-  const mobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-    navigator.userAgent,
-  );
-  return !coarsePointer && !mobileUa && window.innerWidth >= 768;
-}
-
 export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -35,31 +26,28 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
 
   const [exiting, setExiting] = useState(false);
   const [releasing, setReleasing] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [isClimax, setIsClimax] = useState(false);
 
-  const toggleSound = useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
-      event.stopPropagation();
-      const video = videoRef.current;
-      if (!video || !isDesktop) return;
-      const nextUnmuted = video.muted;
-      video.muted = !nextUnmuted;
-      if (nextUnmuted) {
-        video.volume = 1;
-        const p = video.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => {
-            video.muted = true;
-            setSoundEnabled(false);
-          });
-        }
+  const toggleSound = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    const video = videoRef.current;
+    if (!video) return;
+    const nextUnmuted = video.muted;
+    video.muted = !nextUnmuted;
+    if (nextUnmuted) {
+      video.volume = 1;
+      const p = video.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => setSoundEnabled(true)).catch(() => {
+          video.muted = true;
+          setSoundEnabled(false);
+        });
+        return;
       }
-      setSoundEnabled(nextUnmuted);
-    },
-    [isDesktop],
-  );
+    }
+    setSoundEnabled(nextUnmuted);
+  }, []);
 
   useEffect(() => {
     const finish = () => {
@@ -74,9 +62,6 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
       return;
     }
 
-    const desktop = isDesktopDevice();
-    setIsDesktop(desktop);
-
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -85,7 +70,7 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
 
     const video = videoRef.current;
     const unlockSound = () => {
-      if (!desktop || disposed || !video || !video.muted) return;
+      if (disposed || !video || !video.muted) return;
       video.muted = false;
       video.volume = 1;
       const playPromise = video.play();
@@ -105,42 +90,31 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
 
     if (video) {
       video.currentTime = 0;
-      if (desktop) {
-        video.muted = false;
-        video.volume = 1;
-        const playPromise = video.play();
-        if (playPromise && typeof playPromise.then === "function") {
-          playPromise
-            .then(() => {
-              if (!disposed) setSoundEnabled(true);
-            })
-            .catch(() => {
-              // Autoplay with audio was blocked; fall back to muted playback until first interaction.
-              if (disposed) return;
-              video.muted = true;
-              setSoundEnabled(false);
-              const mutedPlay = video.play();
-              if (mutedPlay && typeof mutedPlay.catch === "function") {
-                mutedPlay.catch(() => {});
-              }
-            });
-        } else {
-          setSoundEnabled(true);
-        }
+      video.muted = false;
+      video.volume = 1;
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(() => {
+            if (!disposed) setSoundEnabled(true);
+          })
+          .catch(() => {
+            // Autoplay with audio was blocked; fall back to muted playback until first tap or click.
+            if (disposed) return;
+            video.muted = true;
+            setSoundEnabled(false);
+            const mutedPlay = video.play();
+            if (mutedPlay && typeof mutedPlay.catch === "function") {
+              mutedPlay.catch(() => {});
+            }
+          });
       } else {
-        video.muted = true;
-        setSoundEnabled(false);
-        const playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(() => {});
-        }
+        setSoundEnabled(true);
       }
     }
 
-    if (desktop) {
-      window.addEventListener("pointerdown", unlockSound, { once: true, passive: true });
-      window.addEventListener("keydown", unlockSound, { once: true, passive: true });
-    }
+    window.addEventListener("pointerdown", unlockSound, { once: true, passive: true });
+    window.addEventListener("keydown", unlockSound, { once: true, passive: true });
 
     // Fade out chrome (such as the desktop sound toggle) when the solo-logo climax begins.
     const climaxTimer = window.setTimeout(() => {
@@ -242,23 +216,21 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
             5520,
           );
 
-          if (desktop) {
-            const audioFade = { volume: 1 };
-            tl.add(
-              audioFade,
-              {
-                volume: 0,
-                duration: 1450,
-                ease: "inOutSine",
-                onUpdate: () => {
-                  if (videoRef.current && !videoRef.current.muted) {
-                    videoRef.current.volume = Math.max(0, Math.min(1, audioFade.volume));
-                  }
-                },
+          const audioFade = { volume: 1 };
+          tl.add(
+            audioFade,
+            {
+              volume: 0,
+              duration: 1450,
+              ease: "inOutSine",
+              onUpdate: () => {
+                if (videoRef.current && !videoRef.current.muted) {
+                  videoRef.current.volume = Math.max(0, Math.min(1, audioFade.volume));
+                }
               },
-              5600,
-            );
-          }
+            },
+            5600,
+          );
         }
 
         if (scrimRef.current) {
@@ -437,36 +409,33 @@ export function GamepadLoader({ onComplete }: { onComplete: () => void }) {
           className="gamepad-loader-video"
           src={LOADER_VIDEO_SRC}
           autoPlay
-          muted={!isDesktop}
           playsInline
           preload="auto"
           aria-hidden="true"
         />
         <div ref={scrimRef} className="gamepad-loader-scrim" aria-hidden="true" />
 
-        {isDesktop && (
-          <button
-            type="button"
-            className={`loader-sound-btn ${isClimax ? "is-climax" : ""}`}
-            onClick={toggleSound}
-            aria-label={soundEnabled ? "Mute intro sound" : "Unmute intro sound"}
-          >
-            {soundEnabled ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-            ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <line x1="23" y1="9" x2="17" y2="15" />
-                <line x1="17" y1="9" x2="23" y2="15" />
-              </svg>
-            )}
-            <span>{soundEnabled ? "Sound on" : "Enable sound"}</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className={`loader-sound-btn ${isClimax ? "is-climax" : ""}`}
+          onClick={toggleSound}
+          aria-label={soundEnabled ? "Mute intro sound" : "Enable intro sound"}
+        >
+          {soundEnabled ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          )}
+          <span>{soundEnabled ? "Sound on" : "Enable sound"}</span>
+        </button>
 
         <div className="gamepad-loader-inner">
           <div ref={logoWrapRef} className="loader-logo-stage">
